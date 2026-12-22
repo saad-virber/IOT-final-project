@@ -35,6 +35,7 @@ class AirPurifier(DeviceApp):
                 self.power = cmd
         elif cmd == "SET_SPEED":
             self.speed = need_choice(params, ("1", "2", "3", "AUTO"), "speed")
+            self.power = "ON"      # choosing a speed also switches the purifier on
         else:
             raise DeviceError("E_UNKNOWN_CMD", f"PURIFIER has no command {cmd}")
 
