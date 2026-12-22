@@ -82,3 +82,4 @@ Run `python ac_device.py`, `python vacuum_device.py` and
 `python washer_device.py` in separate terminals with the central app
 running. Use `python -m unittest test_appliances -v` for offline tests.
 
+
