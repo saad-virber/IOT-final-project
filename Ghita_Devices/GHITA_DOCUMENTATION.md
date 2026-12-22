@@ -31,8 +31,11 @@ selected room. The state method returns the values for the central app.
 The refresh_ui method draws the four bulbs with brightness and color
 applied. The shared device base sends the response and state.
 
-Screenshot pending: capture the lighting window with at least two rooms
-enabled in different colors after the team runs the complete system.
+### Connected lighting screenshots
+
+![Lighting online with rooms off](screenshots/lighting_online_off.png)
+
+![Lighting online with different colors and brightness levels](screenshots/lighting_online_colors.png)
 
 ## Air purifier
 
