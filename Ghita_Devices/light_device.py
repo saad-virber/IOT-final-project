@@ -44,6 +44,7 @@ class SmartLighting(DeviceApp):
             values["on"] = cmd == "ON"
         elif cmd == "SET_BRIGHTNESS":
             values["brightness"] = need_int(parts[1], 0, 100, "brightness")
+            values["on"] = values["brightness"] > 0      # 1-100 switches on, 0 switches off
         else:
             values["color"] = need_choice(parts[1], tuple(self.COLORS), "color")
 

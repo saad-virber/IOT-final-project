@@ -28,7 +28,20 @@ class LightingTests(unittest.TestCase):
             light.handle("ON", "GARAGE")
 
 
+    def test_brightness_switches_the_room(self):
+        light = SmartLighting(headless=True)
+        light.handle("SET_BRIGHTNESS", "LIVING,20")
+        self.assertEqual(light.state()["living"], "ON")
+        light.handle("SET_BRIGHTNESS", "LIVING,0")
+        self.assertEqual(light.state()["living"], "OFF")
+
+
 class PurifierTests(unittest.TestCase):
+    def test_choosing_a_speed_switches_on(self):
+        unit = AirPurifier(headless=True)
+        unit.handle("SET_SPEED", "3")
+        self.assertEqual((unit.state()["power"], unit.level), ("ON", 3))
+
     def test_speed_and_auto(self):
         unit = AirPurifier(headless=True)
         self.assertEqual(unit.level, 0)

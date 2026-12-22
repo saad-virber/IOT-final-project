@@ -28,6 +28,11 @@ How the pieces fit (the same pattern as the chat homework):
                       sends ACK/ERR and redraws. Tkinter is NOT thread-safe,
                       so ONLY this thread touches widgets.
 
+    [backup thread]   while somebody holds the window's title bar, Windows
+                      stops the Tk loop. This thread notices it and empties
+                      the queue instead (logic and ACK only, no widgets), so
+                      the device still answers. The window redraws after.
+
 Extra features: UDP discovery (finds the central app on the LAN by itself),
 auto-reconnect every 2 s, heartbeat PING/PONG, 15 s silence detection.
 """
@@ -210,6 +215,11 @@ class DeviceApp:
         self.root = None
         self._ui_ready = False      # True once the window is built
         self.log_lines = []         # last messages (shown in the window)
+        self._logic_lock = threading.RLock()  # one thread at a time runs the logic
+        self._ui_thread = None           # the Tk main thread (window mode only)
+        self._ui_late = False            # the backup thread worked: redraw later
+        self._unshown = []               # log lines not yet in the window
+        self._last_pump = time.time()    # when the Tk loop last ran
 
     # ---------- to override in each device --------------------------------
     def state(self):
@@ -254,12 +264,13 @@ class DeviceApp:
         Returns None if OK, or the DeviceError.
         """
         error = None
-        try:
-            self.handle(cmd, params)
-        except DeviceError as e:
-            error = e
-            self.log(f"local {cmd}: {e.code} {e.detail}")
-        self._flush()
+        with self._logic_lock:
+            try:
+                self.handle(cmd, params)
+            except DeviceError as e:
+                error = e
+                self.log(f"local {cmd}: {e.code} {e.detail}")
+            self._flush()
         return error
 
     def log(self, text):
@@ -267,9 +278,15 @@ class DeviceApp:
         self.log_lines = (self.log_lines + [line])[-200:]
         if self.headless:
             print(f"[{self.DEVICE_ID}] {line}", flush=True)
-        elif self._ui_ready:
+        elif self._can_draw():
             self._log_box.insert("end", line + "\n")
             self._log_box.see("end")
+        elif self._ui_ready:
+            self._unshown.append(line)      # shown when the Tk loop is back
+
+    def _can_draw(self):
+        """True only when the window exists AND we are in the Tk thread."""
+        return self._ui_ready and threading.current_thread() is self._ui_thread
 
     # ---------- the engine (do not override) --------------------------------
     def send(self, line):
@@ -278,6 +295,10 @@ class DeviceApp:
 
     def pump(self):
         """Empty the inbox and run the timer. Called every 100 ms."""
+        with self._logic_lock:
+            self._pump()
+
+    def _pump(self):
         while True:
             try:
                 item = self.inbox.get_nowait()
@@ -325,8 +346,30 @@ class DeviceApp:
         for event, params in self._events:
             self.send(P.build("EVT", 0, self.DEVICE_ID, event, params))
         self._events = []
-        if self._ui_ready:
+        if self._can_draw():
             self.refresh_ui()
+
+    def _catch_up_ui(self):
+        """Tk thread: show what the backup thread did while Tk was stopped."""
+        with self._logic_lock:
+            if not self._ui_late:
+                return
+            self._ui_late = False
+            for line in self._unshown[-200:]:
+                self._log_box.insert("end", line + "\n")
+            self._unshown = []
+            self._log_box.see("end")
+            self._show_status()
+            self.refresh_ui()
+
+    def _backup_loop(self):
+        """Backup thread: run the logic when the Tk loop is stopped > 0.5 s."""
+        while self.conn.running:
+            time.sleep(0.1)
+            if time.time() - self._last_pump > 0.5:
+                with self._logic_lock:
+                    self._ui_late = True
+                    self._pump()
 
     # ---------- running ----------------------------------------------------
     def run(self):
@@ -361,20 +404,25 @@ class DeviceApp:
         self._log_box.pack(fill="both", padx=6, pady=(0, 6))
         for line in self.log_lines:
             self._log_box.insert("end", line + "\n")
+        self._ui_thread = threading.current_thread()
         self._ui_ready = True
         self.refresh_ui()
         self._show_status()
 
         def loop():                     # the after() polling loop
+            self._last_pump = time.time()
+            self._catch_up_ui()
             self.pump()
             self.root.after(100, loop)
 
         self.root.after(100, loop)
+        self._last_pump = time.time()
+        threading.Thread(target=self._backup_loop, daemon=True, name="backup").start()
         self.root.protocol("WM_DELETE_WINDOW", self._quit)
         self.root.mainloop()
 
     def _show_status(self):
-        if self._ui_ready:
+        if self._can_draw():
             if self.connected:
                 self._status.config(text="ONLINE", bg="#43a047")
             else:

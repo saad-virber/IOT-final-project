@@ -34,10 +34,12 @@ Cleaning speed determines progress and battery drain. Completion emits
 DONE and starts docking. A battery below 15% during cleaning emits
 BATTERY_LOW and starts docking. Arrival emits DOCKED. The dock charges
 the battery by two percentage points per tick. START is refused with
-E_STATE when the battery is below 15% or the vacuum is docking.
+E_STATE when the battery is below 15%. START while docking cancels the
+return and begins a new cleaning cycle.
 
-The window draws the robot on a zigzag route and displays its status,
-mode, battery and progress.
+The window draws the robot on a zigzag route with a lighter trail over the
+cleaned area. It drives back to the dock while DOCKING. The window also shows
+the status and mode, a battery bar and a progress bar.
 
 ```
 DOCKED --START--> CLEANING --PAUSE--> PAUSED

@@ -47,7 +47,7 @@ class AirConditioner(DeviceApp):
             step = {"LOW": 0.1, "MID": 0.2, "HIGH": 0.3}[self.fan]
             self.room = round(self.room + max(-step, min(step, target - self.room)), 1)
         if self.seconds % 5 == 0:
-            self.emit("TEMP", f"room={self.room:.1f}")
+            self.emit("TEMP", f"{self.room:.1f}")
 
     def build_ui(self, frame):
         self.canvas = canvas_for(frame)

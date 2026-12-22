@@ -4,7 +4,7 @@
     python lock_device.py --host 192.168.1.20
     python lock_device.py --headless   no window (tests)
 
-Commands (protocol v1, see docs/PROTOCOL_SPEC.md)
+Commands (protocol v1, see docs/PROTOCOL_SPEC.pdf)
     LOCK:UNLOCK              unlock from the app (trusted, no PIN)
     LOCK:LOCK                lock now
     LOCK:SET_AUTO_LOCK:<s>   re-lock by itself after s seconds (5-300)

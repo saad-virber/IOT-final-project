@@ -11,27 +11,27 @@ integration report and device documentation are scheduled for December 26.
 - appliance_ui.py — shared drawing and parameter helpers
 - test_appliances.py — offline behavior tests
 
-Place these files in the same folder as the team's device_base.py and
-protocol.py. Keep the shared catalog and project folder layout intact.
-These files use the supplied DeviceApp interface.
+These files use device_base.py and protocol.py from the ayoub/ folder.
+Keep the project folder layout intact.
 
 ## Run
 
-With Python installed, open a terminal in the folder containing the files.
-Run each command in a separate terminal window:
+The easiest way is `python run_all.py` in ayoub/, which starts everything.
 
-    python central_app.py
+To start the devices one by one, first run `python central_app.py` in ayoub/.
+Then open one PowerShell window in this folder for each device:
+
+    $env:PYTHONPATH = "..\ayoub"
     python ac_device.py
     python vacuum_device.py
     python washer_device.py
 
 To test appliance behavior without opening windows:
 
+    $env:PYTHONPATH = "..\ayoub"
     python -m unittest test_appliances -v
 
-The six offline tests passed with the supplied device base and protocol.
-The shared catalog, simulator and team tests are now in ayoub/. From this folder,
-set $env:PYTHONPATH = "..\ayoub" before launching the devices. See
+The shared catalog, simulator and team tests are in ayoub/. See
 SAAD_TECHNICAL_DOCUMENTATION.md and SAAD_INTEGRATION_REPORT.pdf for
 current evidence and pending demonstration checks.
 

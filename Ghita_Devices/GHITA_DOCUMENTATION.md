@@ -15,7 +15,7 @@ update the same state and redraw the window.
 | `LIGHT:ON:LIVING` | Switch on the living room |
 | `LIGHT:OFF:HALL` | Switch off the hall |
 | `LIGHT:ON_ALL` / `LIGHT:OFF_ALL` | Switch every room on or off |
-| `LIGHT:SET_BRIGHTNESS:LIVING,35` | Set brightness from 0 to 100 |
+| `LIGHT:SET_BRIGHTNESS:LIVING,35` | Set brightness from 0 to 100 (1-100 also switches the room on, 0 switches it off) |
 | `LIGHT:SET_COLOR:HALL,RED` | Set WARM, COOL, RED or BLUE |
 | `LIGHT:STATUS` | Return current state |
 
@@ -49,6 +49,7 @@ reading to 180 for a demonstration.
 | `PURIFIER:SET_SPEED:1` | Select level 1 |
 | `PURIFIER:SET_SPEED:2` / `PURIFIER:SET_SPEED:3` | Select a higher level |
 | `PURIFIER:SET_SPEED:AUTO` | Select level from the current reading |
+| Any `SET_SPEED` | Also switches the purifier on |
 | `PURIFIER:STATUS` | Return current state |
 
 The state contains `power`, `speed`, `level` and `pm25`. Level is zero
@@ -63,6 +64,7 @@ Smoke! demonstration visible.
 
 ## Verification
 
-Run `python -m unittest test_ghita_devices -v` from the project folder.
+In PowerShell, from Ghita_Devices, run `$env:PYTHONPATH = "..\ayoub"`,
+then `python -m unittest test_ghita_devices -v`.
 These tests exercise device logic. Record the team’s full integration
 results and screenshots separately after running the central application.
