@@ -1,0 +1,406 @@
+"""device_base.py - everything a smart device needs, written ONCE.
+
+Every device (AC, LIGHT, LOCK, VACUUM ...) is a TCP *client* of the central
+app. The network part is the same for all of them, so it lives here. A team
+member who writes a device only writes the device logic and its drawing:
+
+    class AC(DeviceApp):
+        DEVICE_ID = "AC"
+        def state(self):            -> dict of the current state
+        def handle(self, cmd, p):   -> do the command (raise DeviceError if not)
+        def tick(self):             -> called every second (simulation)
+        def build_ui(self, frame):  -> create the Tkinter widgets (optional)
+        def refresh_ui(self):       -> redraw from the state (optional)
+
+    if __name__ == "__main__":
+        run_device(AC)
+
+How the pieces fit (the same pattern as the chat homework):
+
+    [network thread]  recv() blocks, so it runs in its own thread.
+          |           It cuts the stream into lines (LineBuffer), answers
+          |           PING by itself, and puts every other line in a Queue.
+          v
+    [queue.Queue]     thread-safe "mailbox" between the 2 threads
+          |
+          v
+    [Tk main thread]  root.after(100) empties the queue, runs handle(),
+                      sends ACK/ERR and redraws. Tkinter is NOT thread-safe,
+                      so ONLY this thread touches widgets.
+
+Extra features: UDP discovery (finds the central app on the LAN by itself),
+auto-reconnect every 2 s, heartbeat PING/PONG, 15 s silence detection.
+"""
+
+import argparse
+import queue
+import socket
+import threading
+import time
+
+import protocol as P
+from protocol import DeviceError
+
+
+# =================================================================
+#  1. UDP discovery: "is there a central app on this network?"
+# =================================================================
+
+def discover_central(name, timeout=1.0):
+    """Broadcast a UDP question, return (host, tcp_port) or None.
+
+    Question : HELLO|0|<NAME>:DISCOVER:v1   (to port 5001, broadcast)
+    Answer   : ACK|0|SYS:CENTRAL:port=5000  (from the central app)
+    The central app's IP is simply the address the answer came from.
+    """
+    question = P.encode(P.build("HELLO", 0, name, "DISCOVER", P.VERSION))
+    udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        udp.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        udp.settimeout(timeout)
+        # broadcast for other laptops + localhost for the same laptop
+        for target in ("255.255.255.255", "127.0.0.1"):
+            try:
+                udp.sendto(question, (target, P.DISCOVERY_PORT))
+            except OSError:
+                pass  # no network card for broadcast: fine, try the next
+        data, (ip, _) = udp.recvfrom(1024)
+        msg = P.parse(data.decode(P.ENCODING))
+        if msg.kind == "ACK" and msg.command == "CENTRAL":
+            port = int(P.kv_decode(msg.params).get("port", P.TCP_PORT))
+            return ip, port
+    except (OSError, ValueError):
+        pass  # timeout or garbage: no central app answered
+    finally:
+        udp.close()
+    return None
+
+
+# =================================================================
+#  2. The connection (network thread)
+# =================================================================
+
+class Connection:
+    """Keeps ONE TCP connection to the central app alive, forever.
+
+    Puts these items in `inbox` for the main thread:
+        ("status", "connected", "127.0.0.1:5000")
+        ("status", "disconnected", reason)
+        ("msg", Message)            every line except PING/PONG
+    """
+
+    def __init__(self, name, inbox, host=None, port=P.TCP_PORT):
+        self.name = name
+        self.inbox = inbox
+        self.fixed_host = host       # None = use UDP discovery
+        self.port = port
+        self.sock = None
+        self.send_lock = threading.Lock()   # two threads may send at once
+        self.running = False
+
+    def start(self):
+        self.running = True
+        threading.Thread(target=self._run, daemon=True, name=f"net-{self.name}").start()
+
+    def stop(self):
+        self.running = False
+        self._close()
+
+    def send(self, line):
+        """Send one line. Safe to call from any thread. False if offline."""
+        sock = self.sock
+        if sock is None:
+            return False
+        try:
+            with self.send_lock:
+                sock.sendall(P.encode(line))
+            return True
+        except OSError:
+            self._close()     # the reader thread will notice and reconnect
+            return False
+
+    # ------------------------------------------------------------------
+    def _run(self):
+        """Connect -> read until it breaks -> wait 2 s -> connect again."""
+        while self.running:
+            reason = "stopped"
+            try:
+                host, port = self._find_server()
+                sock = socket.create_connection((host, port), timeout=3)
+                sock.settimeout(1.0)   # recv() wakes up every second
+                self.sock = sock
+                self.send(P.build("HELLO", 0, self.name, "REGISTER", P.VERSION))
+                self.inbox.put(("status", "connected", f"{host}:{port}"))
+                reason = self._read_loop(sock)
+            except OSError as e:
+                reason = f"cannot connect ({e.strerror or e})"
+            self._close()
+            if self.running:
+                self.inbox.put(("status", "disconnected", reason))
+                time.sleep(P.RECONNECT_EVERY)    # auto-reconnect
+
+    def _find_server(self):
+        if self.fixed_host:
+            return self.fixed_host, self.port
+        found = discover_central(self.name)
+        return found if found else ("127.0.0.1", self.port)
+
+    def _read_loop(self, sock):
+        buf = P.LineBuffer()
+        last_heard = last_ping = time.time()
+        while self.running:
+            try:
+                chunk = sock.recv(4096)
+                if not chunk:
+                    return "server closed the connection"
+                last_heard = time.time()
+                for line in buf.feed(chunk):
+                    self._on_line(line)
+            except socket.timeout:
+                pass                       # nothing arrived this second
+            except OSError as e:
+                return f"connection lost ({e})"
+            now = time.time()
+            if now - last_ping >= P.PING_EVERY:          # heartbeat
+                self.send(P.build("PING", 0, "SYS", "PING"))
+                last_ping = now
+            if now - last_heard > P.SILENCE_LIMIT:       # dead server
+                return "no answer for 15 s"
+        return "stopped"
+
+    def _on_line(self, line):
+        try:
+            msg = P.parse(line)
+        except P.ProtocolError as e:
+            self.send(P.build("ERR", 0, self.name, "E_FORMAT", str(e)))
+            return
+        if msg.kind == "PING":            # answered here, no need for the UI
+            self.send(P.build("PONG", 0, "SYS", "PONG"))
+        elif msg.kind != "PONG":
+            self.inbox.put(("msg", msg))
+
+    def _close(self):
+        sock, self.sock = self.sock, None
+        if sock:
+            try:
+                sock.close()
+            except OSError:
+                pass
+
+
+# =================================================================
+#  3. The device (logic + optional Tkinter window)
+# =================================================================
+
+class DeviceApp:
+    """Base class of every device. Subclasses fill in the 5 methods."""
+
+    DEVICE_ID = "DEVICE"      # must match the catalog (AC, LIGHT, LOCK ...)
+    TITLE = "Smart device"
+    TICK = 1.0                # seconds between two tick() calls
+
+    def __init__(self, host=None, port=P.TCP_PORT, headless=False):
+        self.inbox = queue.Queue()
+        self.conn = Connection(self.DEVICE_ID, self.inbox, host, port)
+        self.headless = headless
+        self.connected = False
+        self._events = []           # filled by emit(), sent after the ACK
+        self._last_sent = None      # last state sent, to detect changes
+        self._next_tick = time.time() + self.TICK
+        self.root = None
+        self._ui_ready = False      # True once the window is built
+        self.log_lines = []         # last messages (shown in the window)
+
+    # ---------- to override in each device --------------------------------
+    def state(self):
+        """Return the current state as a dict, e.g. {"power": "ON"}."""
+        return {}
+
+    def handle(self, cmd, params):
+        """Execute a command. Raise DeviceError("E_...", "why") on failure."""
+        if cmd != "STATUS":
+            raise DeviceError("E_UNKNOWN_CMD", f"{self.DEVICE_ID} has no command {cmd}")
+
+    def tick(self):
+        """Called every second: move the simulation forward."""
+
+    def build_ui(self, frame):
+        """Create the widgets inside `frame`. Default: a list of the state."""
+        self._labels = {}
+        for key in self.state():
+            row = _state_row(frame, key)
+            self._labels[key] = row
+
+    def refresh_ui(self):
+        """Redraw from self.state(). Called after every change."""
+        for key, value in self.state().items():
+            if key in getattr(self, "_labels", {}):
+                self._labels[key].config(text=str(value))
+
+    # ---------- helpers for subclasses -------------------------------------
+    def emit(self, event, params=""):
+        """Report something that happened, e.g. emit("DONE", "program=QUICK").
+
+        Sent as EVT|0|DEVICE:EVENT:PARAMS right after the ACK (or at once
+        if it happened during tick()).
+        """
+        self._events.append((event, str(params)))
+
+    def local_action(self, cmd, params=""):
+        """A button ON the device was pressed (not a command from the app).
+
+        Runs the same handle() code, then tells the central app the new
+        state with an EVT, because there is no CMD to answer.
+        Returns None if OK, or the DeviceError.
+        """
+        error = None
+        try:
+            self.handle(cmd, params)
+        except DeviceError as e:
+            error = e
+            self.log(f"local {cmd}: {e.code} {e.detail}")
+        self._flush()
+        return error
+
+    def log(self, text):
+        line = f"{time.strftime('%H:%M:%S')}  {text}"
+        self.log_lines = (self.log_lines + [line])[-200:]
+        if self.headless:
+            print(f"[{self.DEVICE_ID}] {line}", flush=True)
+        elif self._ui_ready:
+            self._log_box.insert("end", line + "\n")
+            self._log_box.see("end")
+
+    # ---------- the engine (do not override) --------------------------------
+    def send(self, line):
+        if self.conn.send(line) and not line.startswith(("PING", "PONG")):
+            self.log(f"OUT {line}")
+
+    def pump(self):
+        """Empty the inbox and run the timer. Called every 100 ms."""
+        while True:
+            try:
+                item = self.inbox.get_nowait()
+            except queue.Empty:
+                break
+            if item[0] == "status":
+                self.connected = item[1] == "connected"
+                self.log(f"--- {item[1]} {item[2]}")
+                self._last_sent = None       # resend full state on reconnect
+                self._show_status()
+            else:
+                self._on_message(item[1])
+        if time.time() >= self._next_tick:
+            self._next_tick += self.TICK
+            self.tick()
+            self._flush()
+
+    def _on_message(self, msg):
+        self.log(f"IN  {P.build(*msg)}")
+        if msg.kind == "ACK" and msg.command == "OK" and msg.params == "registered":
+            self._flush(force=True)          # registered: send our full state
+        elif msg.kind == "CMD":
+            if msg.device != self.DEVICE_ID:
+                self.send(P.build("ERR", msg.id, msg.device, "E_UNKNOWN_DEVICE",
+                                  f"I am {self.DEVICE_ID}"))
+                return
+            try:
+                self.handle(msg.command, msg.params)
+            except DeviceError as e:
+                self.send(P.build("ERR", msg.id, self.DEVICE_ID, e.code, e.detail))
+            else:
+                # the ACK carries the full new state (no extra STATE needed)
+                state_text = P.kv_encode(self.state())
+                self.send(P.build("ACK", msg.id, self.DEVICE_ID, "OK", state_text))
+                self._last_sent = state_text
+            self._flush()
+        # ACK/ERR/EVT from the server need no action in a device
+
+    def _flush(self, force=False):
+        """Send the queued events, and the state if it changed."""
+        state_text = P.kv_encode(self.state())
+        if force or state_text != self._last_sent:
+            self.send(P.build("EVT", 0, self.DEVICE_ID, "STATE", state_text))
+            self._last_sent = state_text
+        for event, params in self._events:
+            self.send(P.build("EVT", 0, self.DEVICE_ID, event, params))
+        self._events = []
+        if self._ui_ready:
+            self.refresh_ui()
+
+    # ---------- running ----------------------------------------------------
+    def run(self):
+        self.conn.start()
+        if self.headless:
+            try:
+                while True:
+                    self.pump()
+                    time.sleep(0.1)
+            except KeyboardInterrupt:
+                self.conn.stop()
+        else:
+            self._run_window()
+
+    def _run_window(self):
+        import tkinter as tk
+        from tkinter import ttk
+
+        self.root = tk.Tk()
+        self.root.title(f"{self.TITLE} [{self.DEVICE_ID}]")
+        top = ttk.Frame(self.root, padding=6)
+        top.pack(fill="x")
+        ttk.Label(top, text=self.TITLE, font=("Segoe UI", 14, "bold")).pack(side="left")
+        self._status = tk.Label(top, text="connecting...", fg="white", bg="#9e9e9e", padx=8)
+        self._status.pack(side="right")
+
+        body = ttk.Frame(self.root, padding=6)
+        body.pack(fill="both", expand=True)
+        self.build_ui(body)
+
+        self._log_box = tk.Text(self.root, height=7, font=("Consolas", 9), bg="#111", fg="#9f9")
+        self._log_box.pack(fill="both", padx=6, pady=(0, 6))
+        for line in self.log_lines:
+            self._log_box.insert("end", line + "\n")
+        self._ui_ready = True
+        self.refresh_ui()
+        self._show_status()
+
+        def loop():                     # the after() polling loop
+            self.pump()
+            self.root.after(100, loop)
+
+        self.root.after(100, loop)
+        self.root.protocol("WM_DELETE_WINDOW", self._quit)
+        self.root.mainloop()
+
+    def _show_status(self):
+        if self._ui_ready:
+            if self.connected:
+                self._status.config(text="ONLINE", bg="#43a047")
+            else:
+                self._status.config(text="OFFLINE (retrying)", bg="#e53935")
+
+    def _quit(self):
+        self.conn.stop()
+        self.root.destroy()
+
+
+def _state_row(frame, key):
+    """One 'key: value' row for the default UI. Returns the value label."""
+    from tkinter import ttk
+    row = ttk.Frame(frame)
+    row.pack(fill="x")
+    ttk.Label(row, text=f"{key}:", width=14).pack(side="left")
+    value = ttk.Label(row, text="-", font=("Segoe UI", 11, "bold"))
+    value.pack(side="left")
+    return value
+
+
+def run_device(cls):
+    """Command line for every device file:  python ac.py [--host IP] [--headless]"""
+    ap = argparse.ArgumentParser(description=f"{cls.TITLE} ({cls.DEVICE_ID})")
+    ap.add_argument("--host", help="IP of the central app (default: UDP discovery, then 127.0.0.1)")
+    ap.add_argument("--port", type=int, default=P.TCP_PORT)
+    ap.add_argument("--headless", action="store_true", help="no window (tests)")
+    args = ap.parse_args()
+    cls(args.host, args.port, args.headless).run()
