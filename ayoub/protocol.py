@@ -225,7 +225,9 @@ class LineBuffer:
 # -------------------------------------------------------------- catalog ----
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CATALOG_PATH = os.path.join(HERE, "..", "shared", "device_catalog.json")
+CATALOG_PATH = os.path.join(HERE, "shared", "device_catalog.json")
+if not os.path.exists(CATALOG_PATH):     # in the Godot project it is one folder up
+    CATALOG_PATH = os.path.join(HERE, "..", "shared", "device_catalog.json")
 
 
 def load_catalog(path=CATALOG_PATH):

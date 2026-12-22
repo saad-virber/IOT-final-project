@@ -1,0 +1,28 @@
+{
+  "HOME": {
+    "description": "Arriving home: door, lights, AC 24, purifier, vacuum back to its dock",
+    "mode": "parallel",
+    "on_error": "continue",
+    "steps": ["LOCK:UNLOCK", "LIGHT:ON_ALL", "AC:SET_TEMP:24", "PURIFIER:SET_SPEED:AUTO", "VACUUM:DOCK"]
+  },
+  "LEAVE_HOME": {
+    "description": "Leaving: everything off, door locked, then the vacuum cleans",
+    "mode": "sequential",
+    "on_error": "continue",
+    "delay": 0.5,
+    "steps": ["LIGHT:OFF_ALL", "AC:OFF", "TV:OFF", "CURTAIN:CLOSE", "LOCK:LOCK", "VACUUM:START"]
+  },
+  "MOVIE": {
+    "description": "Movie night: curtains closed, dim blue light, TV channel 3, AC 23",
+    "mode": "parallel",
+    "on_error": "continue",
+    "steps": ["CURTAIN:CLOSE", "LIGHT:SET_BRIGHTNESS:LIVING,20", "LIGHT:SET_COLOR:LIVING,BLUE", "TV:SET_CHANNEL:3", "AC:SET_TEMP:23"]
+  },
+  "GOOD_NIGHT": {
+    "description": "Bed time: the door MUST lock first, otherwise stop (on_error=stop)",
+    "mode": "sequential",
+    "on_error": "stop",
+    "delay": 0.5,
+    "steps": ["LOCK:LOCK", "TV:OFF", "LIGHT:OFF_ALL", "CURTAIN:CLOSE", "DOORBELL:SET_NIGHT_VISION:ON", "AC:SET_TEMP:25"]
+  }
+}

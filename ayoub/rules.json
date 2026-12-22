@@ -1,0 +1,8 @@
+[
+  {"name": "Welcome light", "when": "LOCK:UNLOCKED", "then": ["LIGHT:ON:HALL"], "enabled": true},
+  {"name": "Intruder alarm", "when": "LOCK:ALARM", "then": ["LIGHT:ON_ALL", "LIGHT:SET_COLOR:HALL,RED"], "enabled": true},
+  {"name": "Bad air -> max purifier", "when": "PURIFIER:AQI", "if": {"key": "value", "op": ">", "value": 150}, "then": ["PURIFIER:SET_SPEED:3"], "enabled": true},
+  {"name": "Laundry done -> blue light", "when": "WASHER:DONE", "then": ["LIGHT:SET_COLOR:LIVING,BLUE"], "enabled": true},
+  {"name": "Visitor -> camera on TV", "when": "DOORBELL:RING", "then": ["LIGHT:ON:HALL", "TV:SET_INPUT:CAMERA"], "enabled": true},
+  {"name": "Fridge open too long", "when": "FRIDGE:DOOR_ALARM", "then": ["LIGHT:SET_COLOR:KITCHEN,RED"], "enabled": true}
+]
