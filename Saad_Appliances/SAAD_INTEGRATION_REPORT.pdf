@@ -1,0 +1,192 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<<
+/Producer (pypdf)
+>>
+endobj
+2 0 obj
+<<
+/Type /Pages
+/Count 3
+/Kids [ 4 0 R 8 0 R 10 0 R ]
+>>
+endobj
+3 0 obj
+<<
+/Type /Catalog
+/Pages 2 0 R
+/Outlines 12 0 R
+>>
+endobj
+4 0 obj
+<<
+/Type /Page
+/MediaBox [ 0 0 612 792 ]
+/Resources <<
+/Font <<
+/F1 5 0 R
+/F2 6 0 R
+>>
+>>
+/Contents 7 0 R
+/Parent 2 0 R
+>>
+endobj
+5 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Times-Roman
+>>
+endobj
+6 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Times-Bold
+>>
+endobj
+7 0 obj
+<<
+/Length 1986
+>>
+stream
+BT /F2 19 Tf 1 0 0 1 72 735 Tm (IoT Simulation and Control System) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 708 Tm (Integration report | Saad | Working evidence) Tj ET
+BT /F2 16 Tf 1 0 0 1 72 670 Tm (Architecture and scope) Tj ET
+BT /F2 13 Tf 1 0 0 1 72 633 Tm (Purpose) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 613 Tm (The smart-home simulation brings six device programs under a central controller. This) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 598 Tm (report records the current implementation and the evidence available for integration.) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 583 Tm (The live demonstration remains to be verified by the team.) Tj ET
+BT /F2 13 Tf 1 0 0 1 72 552 Tm (Components) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 532 Tm (The central application and shared device base are in ayoub/. The shared catalog) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 517 Tm (defines supported device commands. The AC, vacuum and washer are in Saad_Appliances/.) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 502 Tm (Lighting and purifier are in Ghita_Devices/. The door lock is in ayoub/. Each device) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 487 Tm (maintains its own state and draws a window reflecting that state.) Tj ET
+BT /F2 13 Tf 1 0 0 1 72 456 Tm (Data flow) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 436 Tm (The central application sends a command using the shared message format. The device) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 421 Tm (handles the command and returns an acknowledgment or error. State updates and events) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 406 Tm (allow the central display to reflect changes over time. Scenarios group commands so) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 391 Tm (the controller can display their progress.) Tj ET
+BT /F2 13 Tf 1 0 0 1 72 360 Tm (Project boundary) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 340 Tm (The repository contains software simulations. The 3D house is an optional extension) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 325 Tm (in the role sheet and is not part of the evidence recorded here.) Tj ET
+BT /F1 10 Tf 1 0 0 1 72 40 Tm (Integration report - 1 / 3) Tj ET
+endstream
+endobj
+8 0 obj
+<<
+/Type /Page
+/MediaBox [ 0 0 612 792 ]
+/Resources <<
+/Font <<
+/F1 5 0 R
+/F2 6 0 R
+>>
+>>
+/Contents 9 0 R
+/Parent 2 0 R
+>>
+endobj
+9 0 obj
+<<
+/Length 2116
+>>
+stream
+BT /F2 19 Tf 1 0 0 1 72 735 Tm (IoT Simulation and Control System) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 708 Tm (Integration report | Saad | Working evidence) Tj ET
+BT /F2 16 Tf 1 0 0 1 72 670 Tm (Verification evidence) Tj ET
+BT /F2 13 Tf 1 0 0 1 72 633 Tm (Test setup) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 613 Tm (The latest repository revision checked was 7645425. The offline appliance tests ran) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 598 Tm (on one Windows computer using Python. The device folders and ayoub/ were included in) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 583 Tm (the Python module path. No device windows were opened during these tests.) Tj ET
+BT /F2 13 Tf 1 0 0 1 72 552 Tm (Observed result) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 532 Tm (The command python -m unittest test_appliances test_ghita_devices -v completed with) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 517 Tm (10 tests passing. Six tests covered Saad's AC, vacuum and washer. Four covered) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 502 Tm (lighting and purifier. The test process returned exit code 0.) Tj ET
+BT /F2 13 Tf 1 0 0 1 72 471 Tm (Coverage) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 451 Tm (The AC tests covered temperature limits and modes. Vacuum tests covered cleaning,) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 436 Tm (pause, docking and completion. Washer tests covered phase progression and) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 421 Tm (pause/resume. Lighting tests covered rooms, brightness and color. Purifier tests) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 406 Tm (covered speed, automatic level and periodic air-quality events.) Tj ET
+BT /F2 13 Tf 1 0 0 1 72 375 Tm (Evidence still required) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 355 Tm (The repository includes protocol and integration tests. Their results have not been) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 340 Tm (independently recorded for this report. The team should run the full suite and save) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 325 Tm (its output, then run the actual device windows with the central app. The offline) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 310 Tm (results alone do not establish full interoperability.) Tj ET
+BT /F1 10 Tf 1 0 0 1 72 40 Tm (Integration report - 2 / 3) Tj ET
+endstream
+endobj
+10 0 obj
+<<
+/Type /Page
+/MediaBox [ 0 0 612 792 ]
+/Resources <<
+/Font <<
+/F1 5 0 R
+/F2 6 0 R
+>>
+>>
+/Contents 11 0 R
+/Parent 2 0 R
+>>
+endobj
+11 0 obj
+<<
+/Length 2181
+>>
+stream
+BT /F2 19 Tf 1 0 0 1 72 735 Tm (IoT Simulation and Control System) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 708 Tm (Integration report | Saad | Working evidence) Tj ET
+BT /F2 16 Tf 1 0 0 1 72 670 Tm (Scenario verification and next steps) Tj ET
+BT /F2 13 Tf 1 0 0 1 72 633 Tm (Scenario run) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 613 Tm (Record a Home and a Leave Home run with all actual device windows connected. For each) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 598 Tm (run, record the commands, visible changes, acknowledgments and scenario result.) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 583 Tm (Capture a normal command, an invalid command, an automation event and a reconnect) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 568 Tm (from the exported log.) Tj ET
+BT /F2 13 Tf 1 0 0 1 72 537 Tm (Automation) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 517 Tm (The repository includes scenario and rule definitions. During rehearsal, confirm that) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 502 Tm (the central display shows progress and that each intended device changes state.) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 487 Tm (Record the actual outcome and any differences from the expected behavior.) Tj ET
+BT /F2 13 Tf 1 0 0 1 72 456 Tm (Integration notes) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 436 Tm (The team keeps shared modules in ayoub/ and the appliance programs in separate) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 421 Tm (folders. The Python module path must include ayoub/ when launching the appliance) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 406 Tm (programs. The provided launcher starts substitute simulations by default. Use the) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 391 Tm (actual device programs for the final demonstration.) Tj ET
+BT /F2 13 Tf 1 0 0 1 72 360 Tm (Completion record) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 340 Tm (Add the computer and network setup used for the team run, the scenario results,) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 325 Tm (exported message excerpts and explanations, and any problems encountered and) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 310 Tm (resolved. Attach screenshots of the three appliance windows. These items remain) Tj ET
+BT /F1 11 Tf 1 0 0 1 72 295 Tm (pending until the team performs the run.) Tj ET
+BT /F1 10 Tf 1 0 0 1 72 40 Tm (Integration report - 3 / 3) Tj ET
+endstream
+endobj
+12 0 obj
+<<
+>>
+endobj
+xref
+0 13
+0000000000 65535 f 
+0000000015 00000 n 
+0000000054 00000 n 
+0000000126 00000 n 
+0000000192 00000 n 
+0000000330 00000 n 
+0000000402 00000 n 
+0000000473 00000 n 
+0000002511 00000 n 
+0000002649 00000 n 
+0000004817 00000 n 
+0000004957 00000 n 
+0000007191 00000 n 
+trailer
+<<
+/Size 13
+/Root 3 0 R
+/Info 1 0 R
+>>
+startxref
+7213
+%%EOF

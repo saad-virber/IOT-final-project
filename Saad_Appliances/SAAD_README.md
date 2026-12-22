@@ -30,10 +30,10 @@ To test appliance behavior without opening windows:
     python -m unittest test_appliances -v
 
 The six offline tests passed with the supplied device base and protocol.
-The shared catalog, sim_devices.py, and team integration tests were not
-provided. Confirm exact state keys, value conventions, event formats and
-central-app compatibility against those files before merging. Full
-central-app integration and visual window behavior remain to be checked.
+The shared catalog, simulator and team tests are now in ayoub/. From this folder,
+set $env:PYTHONPATH = "..\ayoub" before launching the devices. See
+SAAD_TECHNICAL_DOCUMENTATION.md and SAAD_INTEGRATION_REPORT.pdf for
+current evidence and pending demonstration checks.
 
 ## Technical notes
 
@@ -54,3 +54,4 @@ different phase durations. Pausing preserves the remaining time.
 
 Capture screenshots and actual message logs after the team runs the full
 system. Use those results for the December 26 documentation and report.
+
