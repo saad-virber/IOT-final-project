@@ -73,7 +73,7 @@ RUNNING or PAUSED --STOP--> IDLE
 Six offline Saad appliance tests passed on commit 7645425. They cover AC
 temperature and modes, vacuum progress and docking, washer phases, and
 invalid commands. They exercise device logic without opening windows.
-The [screenshots](screenshots/) show standalone AC, vacuum and washer states. All display OFFLINE, so connected views and full central-app interoperability still need verification during the team demo.
+The [screenshots](screenshots/) show AC, vacuum and washer states with ONLINE badges and message logs. They demonstrate connected device views. Full-team scenario results remain a separate integration check.
 
 ## Running the devices
 
@@ -81,6 +81,7 @@ From Saad_Appliances in PowerShell, set `$env:PYTHONPATH = "..\ayoub"`.
 Run `python ac_device.py`, `python vacuum_device.py` and
 `python washer_device.py` in separate terminals with the central app
 running. Use `python -m unittest test_appliances -v` for offline tests.
+
 
 
 
