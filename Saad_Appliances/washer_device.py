@@ -54,7 +54,7 @@ class WashingMachine(DeviceApp):
         self.phase_index = index
         self.phase = self.PHASES[index]
         self.remaining = self.DURATIONS[self.program][index]
-        self.emit("PHASE", f"phase={self.phase}")
+        self.emit("PHASE", self.phase)
 
     def tick(self):
         self.frame += 1

@@ -58,6 +58,31 @@ class ApplianceTests(unittest.TestCase):
         self.assertEqual(bot.status, "DOCKED")
         self.assertIn("DONE", [event for event, _ in bot._events])
 
+    def test_vacuum_start_while_docking(self):
+        bot = RobotVacuum(headless=True)
+        bot.handle("START", "")
+        bot.handle("DOCK", "")
+        bot.handle("START", "")
+        self.assertEqual(bot.status, "CLEANING")
+
+    def test_event_formats_follow_the_spec(self):
+        ac = AirConditioner(headless=True)
+        for _ in range(5):
+            ac.tick()
+        self.assertIn(("TEMP", "27.0"), ac._events)
+        washer = WashingMachine(headless=True)
+        washer.handle("START", "QUICK")
+        self.assertIn(("PHASE", "FILL"), washer._events)
+        bot = RobotVacuum(headless=True)
+        bot.handle("START", "")
+        bot.progress = 98
+        bot.tick()
+        self.assertIn(("DONE", "progress=100"), bot._events)
+        bot.handle("START", "")
+        bot.battery = 15
+        bot.tick()
+        self.assertIn(("BATTERY_LOW", "battery=13"), bot._events)
+
     def test_washer_cycle(self):
         washer = WashingMachine(headless=True)
         washer.handle("START", "QUICK")
