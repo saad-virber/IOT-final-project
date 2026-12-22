@@ -62,8 +62,11 @@ simulated reading falls by the current level each second, down to 10.
 An AQI event is emitted every five seconds and when Smoke! is pressed.
 The central application can use that event in an automation rule.
 
-Screenshot pending: capture the purifier window with the fan on and the
-Smoke! demonstration visible.
+### Connected purifier screenshots
+
+![Purifier online and off](screenshots/purifier_online_off.png)
+
+![Purifier online and running in AUTO mode](screenshots/purifier_online_on.png)
 
 ## Verification
 
