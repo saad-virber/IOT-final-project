@@ -105,7 +105,9 @@ class CentralWindow:
         style = ttk.Style()
         if "clam" in style.theme_names():
             style.theme_use("clam")
-        style.configure("Scenario.Horizontal.TProgressbar", background="#43a047", thickness=16)
+        # one bar style per outcome: all OK / some devices offline / failed
+        for word, color in (("Ok", "#43a047"), ("Offline", "#fb8c00"), ("Bad", "#e53935")):
+            style.configure(f"{word}.Horizontal.TProgressbar", background=color, thickness=16)
 
         main = ttk.Frame(self.root, padding=6)
         main.pack(fill="both", expand=True)
@@ -235,15 +237,21 @@ class CentralWindow:
         tabs.add(f, text="Scenarios")
         btns = ttk.Frame(f)
         btns.pack(fill="x")
-        for i, (name, sc) in enumerate(self.core.scenarios.items()):
-            b = ttk.Button(btns, text=name.replace("_", " ").title(), width=16,
+        self.sc_buttons = []
+        self.sc_info = ttk.Label(f, text="Point at a scenario to see what it does, click to run it.",
+                                 wraplength=420)
+        for i, (name, sc) in enumerate(self.core.scenarios.items()):    # 5 buttons per row
+            btns.columnconfigure(i % 5, weight=1, uniform="scenario")
+            b = ttk.Button(btns, text=name.replace("_", " ").title(), width=11,
                            command=lambda n=name: self._run_scenario(n))
-            b.grid(row=i, column=0, pady=2, sticky="w")
-            info = f"{sc.get('mode', 'sequential')}, on_error={sc.get('on_error', 'continue')} - {sc.get('description', '')}"
-            ttk.Label(btns, text=info, wraplength=420).grid(row=i, column=1, sticky="w", padx=8)
+            b.grid(row=i // 5, column=i % 5, sticky="ew", padx=2, pady=2)
+            info = f"{b.cget('text')} ({sc.get('mode', 'sequential')}): {sc.get('description', '')}"
+            b.bind("<Enter>", lambda e, t=info: self.sc_info.config(text=t))
+            self.sc_buttons.append(b)
+        self.sc_info.pack(anchor="w", pady=(6, 0))
         self.sc_title = ttk.Label(f, text="No scenario running", font=("Segoe UI", 11, "bold"))
         self.sc_title.pack(anchor="w", pady=(12, 2))
-        self.sc_bar = ttk.Progressbar(f, maximum=1, value=0, style="Scenario.Horizontal.TProgressbar")
+        self.sc_bar = ttk.Progressbar(f, maximum=1, value=0, style="Ok.Horizontal.TProgressbar")
         self.sc_bar.pack(fill="x")
         self.sc_tree = ttk.Treeview(f, columns=("cmd", "result"), height=10)
         self.sc_tree.heading("#0", text="Step")
@@ -253,6 +261,7 @@ class CentralWindow:
         self.sc_tree.column("result", width=110, stretch=False)
         self.sc_tree.tag_configure("ok", foreground="#2e7d32")
         self.sc_tree.tag_configure("bad", foreground="#c62828")
+        self.sc_tree.tag_configure("offline", foreground="#ef6c00")
         self.sc_tree.tag_configure("wait", foreground="#757575")
         self.sc_tree.pack(fill="both", expand=True, pady=6)
         self.sc_name = None
@@ -263,19 +272,34 @@ class CentralWindow:
     def _on_scenario(self, data):
         name, step, total, body, word = data
         if word == "STARTED":
+            sc = self.core.scenarios[name]
             self.sc_name = name
             self.sc_tree.delete(*self.sc_tree.get_children())
-            for i, s in enumerate(self.core.scenarios[name]["steps"], 1):
+            for i, s in enumerate(sc["steps"], 1):
                 self.sc_tree.insert("", "end", iid=str(i), text=str(i), values=(s, "waiting"), tags=("wait",))
-            self.sc_bar.config(maximum=total, value=0)
-            self.sc_title.config(text=f"{name}: running ({self.core.scenarios[name].get('mode')})")
+            self.sc_bar.config(maximum=total, value=0, style="Ok.Horizontal.TProgressbar")
+            required = f", required: {', '.join(sc['required'])}" if sc.get("required") else ""
+            self.sc_title.config(text=f"{name}: running ({sc.get('mode', 'sequential')}{required})")
             self._done_steps = 0
-        elif word.startswith("DONE"):
+            self._set_scenario_buttons("disabled")      # one scenario at a time
+        elif name != self.sc_name:
+            return
+        elif word.startswith(("DONE", "STOPPED")):
             self.sc_title.config(text=f"{name}: {word}")
-        elif name == self.sc_name and self.sc_tree.exists(str(step)):
-            self.sc_tree.item(str(step), values=(body, word), tags=("ok" if word == "OK" else "bad",))
+            if word.startswith("STOPPED") or "failed" in word:
+                self.sc_bar.config(style="Bad.Horizontal.TProgressbar")
+            elif "offline" in word:
+                self.sc_bar.config(style="Offline.Horizontal.TProgressbar")
+            self._set_scenario_buttons("normal")
+        elif self.sc_tree.exists(str(step)):
+            tag = {"OK": "ok", "E_OFFLINE": "offline"}.get(word, "bad")
+            self.sc_tree.item(str(step), values=(body, word), tags=(tag,))
             self._done_steps += 1
             self.sc_bar.config(value=self._done_steps)
+
+    def _set_scenario_buttons(self, state):
+        for b in self.sc_buttons:
+            b.config(state=state)
 
     # -------------------------------------------------------- Rules tab --
     def _build_rules(self, tabs):

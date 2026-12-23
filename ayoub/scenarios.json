@@ -1,6 +1,6 @@
 {
   "HOME": {
-    "description": "Arriving home: door, lights, AC 24, purifier, vacuum back to its dock",
+    "description": "Arriving: door, lights, AC 24, purifier, vacuum to its dock",
     "mode": "parallel",
     "on_error": "continue",
     "steps": ["LOCK:UNLOCK", "LIGHT:ON_ALL", "AC:SET_TEMP:24", "PURIFIER:SET_SPEED:AUTO", "VACUUM:DOCK"]
@@ -10,19 +10,59 @@
     "mode": "sequential",
     "on_error": "continue",
     "delay": 0.5,
-    "steps": ["LIGHT:OFF_ALL", "AC:OFF", "TV:OFF", "CURTAIN:CLOSE", "LOCK:LOCK", "VACUUM:START"]
+    "steps": ["LIGHT:OFF_ALL", "AC:OFF", "PURIFIER:OFF", "TV:OFF", "CURTAIN:CLOSE", "LOCK:LOCK", "VACUUM:START"]
   },
   "MOVIE": {
-    "description": "Movie night: curtains closed, dim blue light, TV channel 3, AC 23",
+    "description": "Curtains closed, dim blue light, TV channel 3, AC 23",
     "mode": "parallel",
     "on_error": "continue",
     "steps": ["CURTAIN:CLOSE", "LIGHT:SET_BRIGHTNESS:LIVING,20", "LIGHT:SET_COLOR:LIVING,BLUE", "TV:SET_CHANNEL:3", "AC:SET_TEMP:23"]
   },
   "GOOD_NIGHT": {
-    "description": "Bed time: the door MUST lock first, otherwise stop (on_error=stop)",
+    "description": "The door MUST lock first (required), then everything off",
     "mode": "sequential",
-    "on_error": "stop",
+    "on_error": "continue",
+    "required": ["LOCK:LOCK"],
     "delay": 0.5,
     "steps": ["LOCK:LOCK", "TV:OFF", "LIGHT:OFF_ALL", "CURTAIN:CLOSE", "DOORBELL:SET_NIGHT_VISION:ON", "AC:SET_TEMP:25"]
+  },
+  "MORNING": {
+    "description": "Waking up: curtains open, warm light, AC 24, TV news",
+    "mode": "sequential",
+    "on_error": "continue",
+    "delay": 0.5,
+    "steps": ["CURTAIN:OPEN", "LIGHT:SET_COLOR:BEDROOM,WARM", "LIGHT:SET_BRIGHTNESS:BEDROOM,60", "LIGHT:ON:KITCHEN", "AC:SET_TEMP:24", "PURIFIER:SET_SPEED:AUTO", "TV:SET_CHANNEL:1"]
+  },
+  "CLEANING": {
+    "description": "Cleaning day: turbo vacuum, quick wash, purifier at maximum",
+    "mode": "parallel",
+    "on_error": "continue",
+    "steps": ["LIGHT:ON_ALL", "PURIFIER:SET_SPEED:3", "VACUUM:SET_MODE:TURBO", "VACUUM:START", "WASHER:START:QUICK"]
+  },
+  "STUDY": {
+    "description": "Quiet and bright: TV off, cool white light, AC 24, fan low",
+    "mode": "parallel",
+    "on_error": "continue",
+    "steps": ["TV:OFF", "LIGHT:SET_COLOR:LIVING,COOL", "LIGHT:SET_BRIGHTNESS:LIVING,100", "AC:SET_TEMP:24", "AC:SET_FAN:LOW", "PURIFIER:SET_SPEED:1", "VACUUM:DOCK"]
+  },
+  "PARTY": {
+    "description": "Red and blue lights, music on TV, AC 20 with the fan high",
+    "mode": "parallel",
+    "on_error": "continue",
+    "steps": ["LIGHT:ON_ALL", "LIGHT:SET_COLOR:LIVING,RED", "LIGHT:SET_COLOR:KITCHEN,BLUE", "TV:SET_CHANNEL:5", "TV:SET_VOLUME:70", "AC:SET_TEMP:20", "AC:SET_FAN:HIGH"]
+  },
+  "VACATION": {
+    "description": "The door MUST lock (required), all off, eco fridge, garden watered",
+    "mode": "sequential",
+    "on_error": "continue",
+    "required": ["LOCK:LOCK"],
+    "delay": 0.5,
+    "steps": ["LOCK:LOCK", "LIGHT:OFF_ALL", "AC:OFF", "PURIFIER:OFF", "TV:OFF", "WASHER:STOP", "VACUUM:DOCK", "CURTAIN:CLOSE", "FRIDGE:SET_MODE:ECO", "DOORBELL:SET_NIGHT_VISION:AUTO", "SPRINKLER:START:10"]
+  },
+  "EMERGENCY": {
+    "description": "Fire alarm: door open, red light in the hall, machines stopped",
+    "mode": "parallel",
+    "on_error": "continue",
+    "steps": ["LOCK:UNLOCK", "LIGHT:ON_ALL", "LIGHT:SET_COLOR:HALL,RED", "CURTAIN:OPEN", "AC:OFF", "PURIFIER:OFF", "WASHER:STOP", "VACUUM:STOP"]
   }
 }

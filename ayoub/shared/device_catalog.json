@@ -673,6 +673,12 @@
   "HOME",
   "LEAVE_HOME",
   "MOVIE",
-  "GOOD_NIGHT"
+  "GOOD_NIGHT",
+  "MORNING",
+  "CLEANING",
+  "STUDY",
+  "PARTY",
+  "VACATION",
+  "EMERGENCY"
  ]
 }

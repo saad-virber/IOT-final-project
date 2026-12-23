@@ -9,6 +9,7 @@ Everything runs in one process on a free port (port 0 = the OS picks one),
 so it does not disturb a central app that is already running on 5000.
 """
 
+import json
 import os
 import socket
 import sys
@@ -19,7 +20,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import protocol as P  # noqa: E402
-from central_core import CentralCore, rule_matches  # noqa: E402
+from central_core import CentralCore, load_json, rule_matches, scenario_summary  # noqa: E402
 from lock_device import SmartLock  # noqa: E402
 from sim_devices import LOGIC, SimDevice  # noqa: E402
 
@@ -199,11 +200,11 @@ class IntegrationTest(unittest.TestCase):
         self.assertEqual(P.kv_decode(done.params), {"scenario": "MOVIE", "ok": "5", "failed": "0"})
 
     def test_13_scenario_sequential_continue_on_error(self):
-        # LEAVE_HOME has VACUUM:START, and the vacuum is not running here
+        # the purifier and the vacuum are not running here: only THEIR steps fail
         results = self.core._scenario_worker("LEAVE_HOME")
-        codes = [r.code for r in results]
-        self.assertEqual(codes[:5], ["OK"] * 5)
-        self.assertEqual(codes[5], "E_OFFLINE")
+        self.assertEqual([r.code for r in results],
+                         ["OK", "OK", "E_OFFLINE", "OK", "OK", "OK", "E_OFFLINE"])
+        self.assertEqual(scenario_summary(results), "DONE 5/7 OK, 2 offline")
 
     def test_14_scenario_stop_on_error(self):
         sc = {"mode": "sequential", "on_error": "stop", "delay": 0,
@@ -211,6 +212,36 @@ class IntegrationTest(unittest.TestCase):
         self.core.scenarios["TEST_STOP"] = sc
         results = self.core._scenario_worker("TEST_STOP")
         self.assertEqual([r.code for r in results], ["OK", "E_OFFLINE", "SKIPPED"])
+
+    def test_14b_offline_device_does_not_block_good_night(self):
+        # DOORBELL is offline, the step after it must still run
+        results = self.core._scenario_worker("GOOD_NIGHT")
+        self.assertEqual([r.code for r in results], ["OK", "OK", "OK", "OK", "E_OFFLINE", "OK"])
+
+    def test_14c_required_step_failure_stops(self):
+        # WASHER is offline and required: nothing after it may run
+        self.core.scenarios["TEST_REQUIRED"] = {
+            "mode": "sequential", "required": ["WASHER:START:QUICK"], "delay": 0,
+            "steps": ["DOORBELL:RING", "WASHER:START:QUICK", "AC:ON"]}
+        done = []
+        self.core.notify = lambda kind, data: done.append(data[4]) if kind == "scenario" else None
+        try:
+            results = self.core._scenario_worker("TEST_REQUIRED")
+        finally:
+            self.core.notify = lambda *a: None
+        self.assertEqual([r.code for r in results], ["E_OFFLINE", "E_OFFLINE", "SKIPPED"])
+        self.assertEqual(done[-1], "STOPPED 0/3 OK (WASHER:START:QUICK E_OFFLINE)")
+
+    def test_14d_one_scenario_at_a_time(self):
+        self.core.scenarios["TEST_SLOW"] = {"mode": "sequential", "delay": 0.5, "steps": ["AC:ON", "AC:OFF"]}
+        self.assertTrue(self.core.run_scenario("TEST_SLOW"))
+        self.v.send("CMD|65|SYS:RUN_SCENARIO:MOVIE")
+        r = self.v.reply_to(65)
+        self.assertEqual((r.kind, r.command), ("ERR", "E_STATE"))
+        end = time.time() + 5
+        while self.core.active_scenario and time.time() < end:
+            time.sleep(0.05)
+        self.assertIsNone(self.core.active_scenario)
 
     def test_15_timeout(self):
         # a device that registers but never answers
@@ -240,6 +271,24 @@ class IntegrationTest(unittest.TestCase):
         self.assertGreater(n_csv, 10)
         self.assertEqual(int(root.get("count")), n_xml)
         self.assertTrue(root.findall("message[@kind='CMD']"))
+
+
+class ScenarioFileTest(unittest.TestCase):
+    def test_every_step_is_valid(self):
+        """A typing mistake in scenarios.json is found here, not in the demo."""
+        catalog, scenarios = P.load_catalog(), load_json("scenarios.json")
+        for name, sc in scenarios.items():
+            for body in sc["steps"]:
+                with self.subTest(scenario=name, step=body):
+                    m = P.parse_body(body)
+                    P.check_against_catalog(catalog, m.device, m.command, m.params)
+            for body in sc.get("required", []):
+                self.assertIn(body, sc["steps"])
+                self.assertEqual(sc["mode"], "sequential")
+
+    def test_catalog_lists_the_same_scenarios(self):
+        with open(P.CATALOG_PATH, encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["scenarios"], list(load_json("scenarios.json")))
 
 
 class RuleTest(unittest.TestCase):

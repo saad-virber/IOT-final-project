@@ -208,6 +208,7 @@ class CentralCore:
         self.states = {}            # "LOCK" -> {"state": "LOCKED", ...} (cache)
         self.pending = {}           # app_id -> Pending
         self._ids = itertools.count(1)
+        self.active_scenario = None  # name of the running scenario (only one at a time)
         self.log = EventLog()
         self.running = False
         self.server = None
@@ -547,7 +548,8 @@ class CentralCore:
             name = params.strip().upper()
             if name not in self.scenarios:
                 return False, "E_BAD_PARAM", f"no scenario {name}"
-            self.run_scenario(name)
+            if not self.run_scenario(name):
+                return False, "E_STATE", f"scenario {self.active_scenario} is still running"
             return True, "OK", f"scenario={name},status=STARTED"
         if command == "STATUS":
             dev = params.strip().upper()
@@ -559,17 +561,43 @@ class CentralCore:
 
     # ------------------------------------------------------- scenarios --
     def run_scenario(self, name):
-        """Start a scenario in its own thread (the window must not freeze)."""
-        return self._thread(self._scenario_worker, f"scenario-{name}", name)
+        """Start a scenario in its own thread (the window must not freeze).
+
+        Only one scenario runs at a time: HOME and GOOD_NIGHT together would
+        send opposite commands. Returns False if one is already running.
+        """
+        with self.lock:
+            if self.active_scenario:
+                self.info(f"scenario {name} not started: {self.active_scenario} is still running")
+                return False
+            self.active_scenario = name
+
+        def work():
+            try:
+                self._scenario_worker(name)
+            finally:
+                self.active_scenario = None
+
+        self._thread(work, f"scenario-{name}")
+        return True
 
     def _scenario_worker(self, name):
+        """Run all the steps of one scenario. Returns the list of Results.
+
+        A failed or offline device never blocks the others, except:
+          "required": ["LOCK:LOCK"]   if THIS step fails, skip the rest
+          "on_error": "stop"          if ANY step fails, skip the rest
+        (both for sequential mode; parallel sends everything at once)
+        """
         sc = self.scenarios[name]
         steps, mode = sc["steps"], sc.get("mode", "sequential")
-        on_error = sc.get("on_error", "continue")
+        on_error, required = sc.get("on_error", "continue"), sc.get("required", [])
         total = len(steps)
-        self.info(f"scenario {name} started ({mode}, {total} steps, on_error={on_error})")
+        self.info(f"scenario {name} started ({mode}, {total} steps, on_error={on_error}, "
+                  f"required={','.join(required) or '-'})")
         self.notify("scenario", (name, 0, total, "", "STARTED"))
         results = [None] * total
+        stopped_by = None
 
         def report(i, result):
             results[i] = result
@@ -598,19 +626,21 @@ class CentralCore:
             for i, body in enumerate(steps):
                 result = self.send_command_wait(body)
                 report(i, result)
-                if not result.ok and on_error == "stop":
+                if not result.ok and (on_error == "stop" or body in required):
+                    stopped_by = f"{body} {result.code}"
                     for j in range(i + 1, total):
-                        results[j] = Result(False, "-", "SKIPPED", "previous step failed")
+                        results[j] = Result(False, "-", "SKIPPED", "a required step failed")
                         self.notify("scenario", (name, j + 1, total, steps[j], "SKIPPED"))
                     break
-                time.sleep(sc.get("delay", 0.4))     # so people can see each step
+                if result.code != "E_OFFLINE":           # nothing moved: no need to wait
+                    time.sleep(sc.get("delay", 0.4))     # so people can see each step
 
         ok = sum(1 for r in results if r is not None and r.ok)
-        failed = total - ok
         self.broadcast_viewers(P.build("EVT", 0, "SYS", "SCENARIO_DONE",
-                                       f"scenario={name},ok={ok},failed={failed}"))
-        self.info(f"scenario {name} finished: {ok}/{total} OK")
-        self.notify("scenario", (name, total, total, "", f"DONE {ok}/{total}"))
+                                       f"scenario={name},ok={ok},failed={total - ok}"))
+        summary = scenario_summary(results, stopped_by)
+        self.info(f"scenario {name} finished: {summary}")
+        self.notify("scenario", (name, total, total, "", summary))
         return results
 
     # ----------------------------------------------------------- rules --
@@ -630,6 +660,22 @@ class CentralCore:
             return (set(self.devices),
                     [c.name for c in self.clients if c.role == "viewer"],
                     {k: dict(v) for k, v in self.states.items()})
+
+
+def scenario_summary(results, stopped_by=None):
+    """'DONE 4/6 OK, 2 offline' or 'STOPPED 0/6 OK (LOCK:LOCK E_OFFLINE)'."""
+    codes = [r.code if r is not None else "E_TIMEOUT" for r in results]
+    ok = sum(1 for r in results if r is not None and r.ok)
+    if stopped_by:
+        return f"STOPPED {ok}/{len(results)} OK ({stopped_by})"
+    offline = codes.count("E_OFFLINE")
+    failed = len(results) - ok - offline
+    text = f"DONE {ok}/{len(results)} OK"
+    if failed:
+        text += f", {failed} failed"
+    if offline:
+        text += f", {offline} offline"
+    return text
 
 
 def load_json(name):
