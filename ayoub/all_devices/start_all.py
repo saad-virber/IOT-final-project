@@ -1,4 +1,4 @@
-"""start_all.py - open the six device windows with one command.
+"""start_all.py - open the eleven device windows with one command.
 
     python start_all.py 192.168.1.20              central app on another PC
     python start_all.py                           find the central app by itself
@@ -24,6 +24,11 @@ DEVICES = {
     "WASHER": "washer_device.py",
     "LIGHT": "light_device.py",
     "PURIFIER": "purifier_device.py",
+    "TV": "tv_device.py",
+    "FRIDGE": "fridge_device.py",
+    "SPRINKLER": "sprinkler_device.py",
+    "CURTAIN": "curtain_device.py",
+    "DOORBELL": "doorbell_device.py",
 }
 
 
