@@ -1,0 +1,18 @@
+# All six devices in one folder
+
+Open the six device windows on one PC while the central app runs on another PC
+of the same network (PowerShell, from the repo folder):
+
+```powershell
+cd ayoub\all_devices
+python start_all.py <IP of the central PC>
+```
+
+One device alone: `python ac_device.py --host <IP of the central PC>`
+
+Only one central app may run on the network, and each device must run on only
+one PC. Use `--skip LOCK AC` or `--only WASHER` to choose the devices.
+
+The device programs here are copies of the files in `ayoub/`, `Saad_Appliances/`
+and `Ghita_Devices/`, so no `PYTHONPATH` is needed. After changing a device in
+its original folder, copy the file here again.

@@ -1,0 +1,59 @@
+"""start_all.py - open the six device windows with one command.
+
+    python start_all.py 192.168.1.20              central app on another PC
+    python start_all.py                           find the central app by itself
+    python start_all.py 192.168.1.20 --only AC WASHER
+    python start_all.py 192.168.1.20 --skip LOCK  (LOCK runs on another PC)
+
+It does NOT start a central app: only one may run on the network.
+Each device runs in its own process. Close the windows, or press Ctrl+C
+here, to stop them.
+"""
+
+import argparse
+import os
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DEVICES = {
+    "LOCK": "lock_device.py",
+    "AC": "ac_device.py",
+    "VACUUM": "vacuum_device.py",
+    "WASHER": "washer_device.py",
+    "LIGHT": "light_device.py",
+    "PURIFIER": "purifier_device.py",
+}
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Open the smart home devices")
+    ap.add_argument("host", nargs="?", help="IP of the PC that runs the central app")
+    ap.add_argument("--only", nargs="+", type=str.upper, choices=DEVICES, default=list(DEVICES))
+    ap.add_argument("--skip", nargs="+", type=str.upper, choices=DEVICES, default=[])
+    ap.add_argument("--headless", action="store_true", help="no windows (tests)")
+    args = ap.parse_args()
+
+    options = ["--host", args.host] if args.host else []
+    if args.headless:
+        options.append("--headless")
+    procs = []
+    for device in args.only:
+        if device not in args.skip:
+            print("starting:", device, flush=True)
+            procs.append(subprocess.Popen(
+                [sys.executable, os.path.join(HERE, DEVICES[device]), *options], cwd=HERE))
+    try:
+        while any(p.poll() is None for p in procs):    # until every window is closed
+            time.sleep(0.5)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        for p in procs:
+            if p.poll() is None:
+                p.terminate()
+
+
+if __name__ == "__main__":
+    main()
