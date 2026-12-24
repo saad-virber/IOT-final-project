@@ -697,8 +697,26 @@ def lan_ip():
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         s.connect(("8.8.8.8", 80))      # no packet is sent, just picks a route
-        return s.getsockname()[0]
+        routed = s.getsockname()[0]
     except OSError:
-        return "127.0.0.1"
+        routed = "127.0.0.1"
     finally:
         s.close()
+    try:
+        others = socket.gethostbyname_ex(socket.gethostname())[2]
+    except OSError:
+        others = []
+    return best_ip(routed, others)
+
+
+def best_ip(routed, others):
+    """Normally the routed address. But a VPN or proxy takes the route with its
+    own address (172.16-31.x or 198.18-19.x), which the other laptops cannot
+    reach: then prefer a 192.168.x or 10.x address of this laptop."""
+    a, b = (int(n) for n in routed.split(".")[:2])
+    if (a == 172 and 16 <= b <= 31) or (a == 198 and b in (18, 19)) or a == 127:
+        for start in ("192.168.", "10."):
+            for ip in others:
+                if ip.startswith(start) and not ip.startswith("192.168.56."):   # VirtualBox
+                    return ip
+    return routed

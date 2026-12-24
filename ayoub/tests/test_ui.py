@@ -183,5 +183,20 @@ class CentralWindowTests(unittest.TestCase):
         self.assertEqual(len(log.snapshot()), 3)
 
 
+class NoScreenNeeded(unittest.TestCase):
+    def test_vpn_address_is_not_shown(self):
+        from central_core import best_ip
+        self.assertEqual(best_ip("172.18.0.1", ["172.18.0.1", "10.118.104.39"]), "10.118.104.39")
+        self.assertEqual(best_ip("192.168.1.20", ["10.0.0.5"]), "192.168.1.20")
+        self.assertEqual(best_ip("172.20.3.4", ["172.20.3.4"]), "172.20.3.4")   # a real 172 Wi-Fi
+
+    def test_windows_shrink_before_they_hide_each_other(self):
+        from smart_ui.layout import plan
+        scale, places = plan(11, 2560, 1540, 1.5, (1, 1.25, 1.5))
+        self.assertEqual(scale, 1.25)
+        self.assertEqual(len(set(places)), 11)
+        self.assertEqual(plan(3, 2560, 1540, 1.5, (1, 1.25, 1.5))[0], 1.5)
+
+
 if __name__ == "__main__":
     unittest.main()

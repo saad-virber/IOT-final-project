@@ -74,7 +74,7 @@ def setup(root, need=(0, 0), big_screen=False):
     screen use at least 125 %, so the back of the classroom can read it.
     """
     global SCALE
-    forced = os.environ.get("SMART_UI_SCALE")          # only for tests
+    forced = os.environ.get("SMART_UI_SCALE")          # set by layout.py and the tests
     wanted = float(forced) if forced else root.winfo_fpixels("1i") / 96 if sys.platform == "win32" else 1
     if big_screen and not forced and root.winfo_screenwidth() >= 1880:
         wanted = max(wanted, 1.25)

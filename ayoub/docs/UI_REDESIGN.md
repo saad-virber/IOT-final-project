@@ -63,10 +63,11 @@ messages in a `queue.Queue`, and the window reads it with `after()`.
 To change a picture: edit `smart_ui/bake/art_*.py`, then run
 `python -m smart_ui.bake.bake` in `ayoub/` (needs numpy, Pillow and Playwright).
 
-## Checks done (Dec 24, 2026, Linux, Python 3.12, one machine)
+## Checks done (Dec 24, 2026, one machine: Linux with Python 3.12, and Windows with Python 3.14)
 
-- Automatic tests: 61 in `ayoub/tests` (50 old, 11 new), 8 for Saad, 6 for Ghita: all pass.
-- Eleven real windows with the central app: 11 of 11 online.
+- Automatic tests: 63 in `ayoub/tests` (50 old, 13 new), 8 for Saad, 6 for Ghita: all pass.
+- Eleven real windows with the central app: 11 of 11 online, on both systems.
+- The checks below, and the 2 newest tests, were run on Linux only.
 - HOME, LEAVE_HOME, MOVIE and GOOD_NIGHT run; GOOD_NIGHT stops when the lock is offline.
 - Wrong commands show E_RANGE, E_UNKNOWN_DEVICE, E_FORMAT, E_AUTH.
 - Doorbell and welcome-light rules fire. CSV and XML exports open.
@@ -75,10 +76,12 @@ To change a picture: edit `smart_ui/bake/art_*.py`, then run
 
 ## Limits
 
+- With a VPN or proxy running, check the address in the header with `ipconfig`
+  before you give it to the others. Best: turn the VPN off for the demo.
 - Not checked in this version: several laptops on one Wi-Fi, a one-hour run, the Godot house.
 - On Windows the fonts are Segoe UI and Bahnschrift, so text looks a little
   different from the screenshots, which were made on Linux.
-- On a 1366x768 screen the eleven windows overlap. For the demo, use a second laptop
+- Eleven windows overlap on one laptop screen, also when `layout.py` makes them smaller. For the demo, use a second laptop
   or `--only` / `--skip`.
 - A PIN sent from the central app is written in clear in the activity log and
   in the exports (it was already so). A PIN typed on the lock window is not.
