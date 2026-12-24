@@ -32,7 +32,7 @@ class DeviceWindow:
         if geometry:
             root.geometry(geometry)
         self.clock = Clock(root)
-        self._logo = I.picture("logo_big")
+        self._logo = I.picture("app_" + device_id)
         root.iconphoto(True, self._logo)
 
         head = tk.Frame(root, bg=T.BG)

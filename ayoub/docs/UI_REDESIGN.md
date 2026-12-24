@@ -35,6 +35,7 @@ Status is always written in words or with an icon, never only with a colour.
 | `house_map.py`, `house.py` | Measurements of the plan, and drawing it from the device states |
 | `panels.py` | The four tabs of the central app |
 | `layout.py` | Where to put the device windows on the screen |
+| `logo/` | The logo and the icons of the programs (drawn by `bake/art_logo.py`) |
 | `bake/` | Draws the pictures. Only for developers, never needed to run |
 
 **How a room lights up.** A picture is a list of colour numbers plus a small
@@ -63,9 +64,21 @@ messages in a `queue.Queue`, and the window reads it with `after()`.
 To change a picture: edit `smart_ui/bake/art_*.py`, then run
 `python -m smart_ui.bake.bake` in `ayoub/` (needs numpy, Pillow and Playwright).
 
+## The logo
+
+Two woven squares make the eight-point star of Moroccan tiles. In the middle, the
+lit door of a house: "dar" means home. Cyan is the network, violet the scenarios,
+amber the lamps: the same colours as in the app.
+
+## The .exe files
+
+`dar_app.py` is the program inside every `.exe`. It looks at its own file name to
+know what to open. PyInstaller (`tools/dar.spec`) only packs Python, Tkinter and
+our files together; the code is the same as with `python run_all.py`.
+
 ## Checks done (Dec 24, 2026, one machine: Linux with Python 3.12, and Windows with Python 3.14)
 
-- Automatic tests: 63 in `ayoub/tests` (50 old, 13 new), 8 for Saad, 6 for Ghita: all pass.
+- Automatic tests: 64 in `ayoub/tests` (50 old, 14 new), 8 for Saad, 6 for Ghita: all pass.
 - Eleven real windows with the central app: 11 of 11 online, on both systems.
 - The checks below, and the 2 newest tests, were run on Linux only.
 - HOME, LEAVE_HOME, MOVIE and GOOD_NIGHT run; GOOD_NIGHT stops when the lock is offline.

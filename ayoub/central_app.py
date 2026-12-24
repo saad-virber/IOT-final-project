@@ -30,10 +30,7 @@ import sys
 import time
 
 import protocol as P
-from central_core import CentralCore, lan_ip
-
-HERE = os.path.dirname(os.path.abspath(__file__))
-LOG_DIR = os.path.join(HERE, "logs")
+from central_core import LOG_DIR, CentralCore, lan_ip
 
 
 # =======================================================================
@@ -43,22 +40,25 @@ LOG_DIR = os.path.join(HERE, "logs")
 class CentralWindow:
     TABS = (("control", "Control"), ("scenarios", "Scenarios"), ("rules", "Rules"), ("activity", "Activity"))
 
-    def __init__(self, core_args):
+    def __init__(self, core_args, front=False):
         import tkinter as tk
-        from smart_ui import theme as T, widgets as W
+        from smart_ui import images as I, theme as T, widgets as W
         from smart_ui.animate import Clock
         from smart_ui.house import HouseView
         from smart_ui import panels
         self.T = T
+        self.front = front                   # come in front of the device windows at the start
 
         self.q = queue.Queue()
         # notify() is called from the network threads: it only puts in the queue
         self.core = CentralCore(notify=lambda kind, data: self.q.put((kind, data)), **core_args)
 
         T.sharp_text()
+        T.taskbar_button("DAR")
         self.root = root = tk.Tk()
         T.setup(root, (1200, 660), big_screen=True)
         root.title(f"{T.BRAND} - {T.TAGLINE}")
+        root.iconphoto(True, I.picture("app_DAR"))
         w = min(T.px(1366), root.winfo_screenwidth() - 20)
         h = min(T.px(760), root.winfo_screenheight() - 90)
         root.geometry(f"{w}x{h}+{(root.winfo_screenwidth() - w) // 2}+{max(0, (root.winfo_screenheight() - h) // 2 - 30)}")
@@ -244,7 +244,22 @@ class CentralWindow:
         self.root.protocol("WM_DELETE_WINDOW", self.close)
         self.select_device("LOCK")
         self.root.after(50, self.poll)
+        if self.front:
+            self.root.after(1000, self._come_to_front)
         self.root.mainloop()
+
+    def _come_to_front(self, waited=1):
+        """run_all.py and DAR.exe: when all the devices are online (or after
+        12 s), show this window in front of theirs, once."""
+        online, _, _ = self.core.snapshot()
+        if len(online) < len(self.core.catalog) and waited < 12:
+            self.root.after(1000, self._come_to_front, waited + 1)
+            return
+        # a device is online a moment before its window is visible: stay on top for 3 s
+        self.root.attributes("-topmost", True)
+        self.root.lift()
+        self.root.focus_force()
+        self.root.after(3000, lambda: self.root.attributes("-topmost", False))
 
     def close(self):
         autosave(self.core)
@@ -310,13 +325,14 @@ def main():
     ap.add_argument("--port", type=int, default=P.TCP_PORT)
     ap.add_argument("--no-discovery", action="store_true", help="do not answer UDP discovery")
     ap.add_argument("--nogui", action="store_true", help="console mode")
+    ap.add_argument("--front", action="store_true", help="come in front when the devices are online")
     args = ap.parse_args()
     core_args = {"port": args.port,
                  "discovery_port": None if args.no_discovery else P.DISCOVERY_PORT}
     if args.nogui:
         run_console(core_args)
     else:
-        CentralWindow(core_args).run()
+        CentralWindow(core_args, args.front).run()
 
 
 if __name__ == "__main__":

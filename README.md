@@ -1,5 +1,7 @@
 # Smart Home IoT Simulation
 
+<img src="ayoub/smart_ui/logo/dar_icon.png" width="120" alt="DAR logo">
+
 One central control app and eleven smart devices. They talk over TCP with one
 text protocol: `KIND|ID|DEVICE:COMMAND:PARAMS`.
 
@@ -9,6 +11,19 @@ text protocol: `KIND|ID|DEVICE:COMMAND:PARAMS`.
 | `ayoub/all_devices/` | everyone | All eleven devices in one folder, and `start_all.py` |
 | `Ghita_Devices/` | Ghita | Smart lighting, air purifier |
 | `Saad_Appliances/` | Saad | Air conditioner, robot vacuum, washing machine, integration report |
+
+## Run it without Python (.exe)
+
+`python tools/build_exe.py` in `ayoub/` makes the folder `ayoub/dist/DAR` (needs
+`python -m pip install pyinstaller` once). Then double-click:
+
+- `DAR.exe`: the central app and the eleven devices on one laptop
+- `DAR Central only.exe` and `DAR Devices only.exe`: for two laptops
+- `Device - AC.exe` and ten more: one device each
+
+`ayoub/dist/DAR.zip` is the same folder, to copy to another Windows laptop. Its
+`READ ME.txt` explains the use with several laptops. The `.exe` files are not in
+this repository: build them again after changing the code.
 
 ## Run everything
 

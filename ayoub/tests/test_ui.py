@@ -12,6 +12,7 @@ import os
 import sys
 import unittest
 import zipfile
+from unittest import mock
 
 AYOUB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, AYOUB)
@@ -189,6 +190,15 @@ class NoScreenNeeded(unittest.TestCase):
         self.assertEqual(best_ip("172.18.0.1", ["172.18.0.1", "10.118.104.39"]), "10.118.104.39")
         self.assertEqual(best_ip("192.168.1.20", ["10.0.0.5"]), "192.168.1.20")
         self.assertEqual(best_ip("172.20.3.4", ["172.20.3.4"]), "172.20.3.4")   # a real 172 Wi-Fi
+
+    def test_exe_name_chooses_the_program(self):
+        import dar_app
+        self.assertEqual(sorted(dar_app.DEVICES), sorted(P.load_catalog()))
+        with mock.patch.object(dar_app, "FROZEN", True), mock.patch.object(sys, "argv", ["x"]):
+            for exe, role in (("DAR.exe", "home"), ("DAR Central only.exe", "central"),
+                              ("DAR Devices only.exe", "devices"), ("Device - AC.exe", "AC")):
+                with mock.patch.object(sys, "executable", os.path.join("folder", exe)):
+                    self.assertEqual(dar_app.my_role(), role)
 
     def test_windows_shrink_before_they_hide_each_other(self):
         from smart_ui.layout import plan

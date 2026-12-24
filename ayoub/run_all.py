@@ -51,7 +51,7 @@ def main():
 
     procs = []
     if not args.no_central:
-        procs.append(start("central_app.py"))
+        procs.append(start("central_app.py", "--front"))
         time.sleep(1.5)                    # let the server open port 5000 first
     real = [] if args.sim else [d for d, path in TEAM.items() if os.path.exists(path)]
     windows = [TEAM[d] for d in real if d not in skip]

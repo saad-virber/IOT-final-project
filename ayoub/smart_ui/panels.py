@@ -569,7 +569,7 @@ class ActivityPanel(tk.Frame):
 
     def _export(self, kind):
         from tkinter import filedialog
-        folder = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "logs")
+        from central_core import LOG_DIR as folder
         os.makedirs(folder, exist_ok=True)
         path = filedialog.asksaveasfilename(
             initialdir=folder, defaultextension=f".{kind}", initialfile=time.strftime(f"log_%Y%m%d_%H%M%S.{kind}"),

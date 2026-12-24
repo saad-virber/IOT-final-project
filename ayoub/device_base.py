@@ -423,6 +423,7 @@ class DeviceApp:
                              "together (clone the whole repository).") from None
 
         theme.sharp_text()
+        theme.taskbar_button(self.DEVICE_ID)
         self.root = tk.Tk()
         self.win = DeviceWindow(self.root, self.DEVICE_ID, self.TITLE, self.WINDOW, self.window_at)
         self.build_ui(self.win.body)

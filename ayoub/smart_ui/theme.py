@@ -97,6 +97,17 @@ def sharp_text():
             pass                                       # old Windows: only less sharp
 
 
+def taskbar_button(name):
+    """Windows: give this window its own taskbar button, with our icon and not
+    the one of Python. Call it before tk.Tk()."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(f"SmartHome.DAR.{name}")
+        except (AttributeError, OSError):
+            pass
+
+
 # ------------------------------------------------------------------- fonts
 _families = {"text": "Segoe UI", "display": "Bahnschrift", "mono": "Consolas"}
 _choices = {      # first one that exists on this computer

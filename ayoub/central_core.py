@@ -28,6 +28,7 @@ import itertools
 import json
 import os
 import socket
+import sys
 import threading
 import time
 import xml.etree.ElementTree as ET
@@ -36,6 +37,8 @@ import protocol as P
 from protocol import DeviceError
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# Logs are saved beside the program: this folder, or the folder of DAR.exe
+LOG_DIR = os.path.join(os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else HERE, "logs")
 
 
 # ======================================================================

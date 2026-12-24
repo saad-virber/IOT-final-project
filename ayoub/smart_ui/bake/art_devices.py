@@ -442,18 +442,16 @@ UI_SPRITES.update({
 })
 
 
-def mark(size, color=CYAN, second="#d9b06a"):
-    """Our logo: a house inside the 8-point star."""
-    c = size / 2
-    return (star(c, c, c - 1, "#12213c", color, size * .045) + f'<path d="M{c * .56} {c * 1.02}L{c} {c * .54}L{c * 1.44} {c * 1.02}M{c * .7} {c * .95}V{c * 1.4}H{c * 1.3}V{c * .95}" '
-            f'fill="none" stroke="{TEXT}" stroke-width="{size * .06}" stroke-linejoin="round" stroke-linecap="round"/><circle cx="{c}" cy="{c * 1.16}" r="{size * .075}" fill="{second}"/>')
+def mark(size, plate=False):
+    """The DAR logo (drawn in art_logo.py), small."""
+    from smart_ui.bake import art_logo as L
+    view = "0 0 1024 1024" if plate else "78 78 868 868"
+    return L.svg(L.icon(size) if plate else L.symbol(400, 74 if size < 48 else 60, size >= 30, 1.08), size, size, view)
 
 
 for _k in range(7):                # the bolt slides out of the door edge
     UI_SPRITES[f"bolt_{_k}"] = (42, 30, rect(0, 3, 3 + _k * 5.2, 25, "url(#metal)", 2) + f'<path d="M0 8H{1 + _k * 5.2}" stroke="#fff" stroke-opacity=".6"/>')
 UI_SPRITES["visitor_night"] = (92, 130, '<filter id="nv"><feColorMatrix values=".08 .16 .04 0 0  .32 .62 .13 0 .06  .12 .25 .06 0 0  0 0 0 1 0"/></filter><g filter="url(#nv)">' + visitor() + "</g>")
-UI_SPRITES["logo"] = (34, 34, mark(34))
-UI_SPRITES["logo_big"] = (64, 64, mark(64))
 
 # --------------------------------------------------------------- line icons
 ICONS = {     # 24 x 24, drawn with one pen
@@ -486,6 +484,18 @@ ICON_COLORS = {"on": CYAN, "text": TEXT, "dim": "#7f94b3", "off": "#465873", "am
 
 def icon(name, size, color):
     return (f'<g transform="scale({size / 24})" fill="none" stroke="{color}" stroke-width="{1.7 if size > 18 else 2.1}" stroke-linecap="round" stroke-linejoin="round"><path d="{ICONS[name]}"/></g>')
+
+
+def _app_icon(device):
+    from smart_ui.bake import art_logo as L
+    return L.svg(L.device_icon(device), 48, 48, "0 0 1024 1024")
+
+
+# the logo, and the icons of the windows in the taskbar
+UI_SPRITES["logo"] = (38, 38, mark(38))
+UI_SPRITES["app_DAR"] = (48, 48, mark(48, plate=True))
+for _d in ("LOCK", "AC", "VACUUM", "WASHER", "LIGHT", "PURIFIER", "TV", "FRIDGE", "SPRINKLER", "CURTAIN", "DOORBELL"):
+    UI_SPRITES["app_" + _d] = (48, 48, _app_icon(_d))
 
 
 DEVICE_IDS = ("AC", "LIGHT", "PURIFIER", "VACUUM", "WASHER", "LOCK", "TV", "CURTAIN", "FRIDGE", "DOORBELL", "SPRINKLER", "device")
