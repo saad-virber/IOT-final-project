@@ -1,0 +1,166 @@
+<?xml version='1.0' encoding='utf-8'?>
+<log protocol="v1" count="163">
+  <message time="2026-12-23 16:47:26" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">listening on TCP 5000, discovery on UDP 5001</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">discovery: LOCK at 127.0.0.1 found us</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">discovery: LOCK at 127.0.0.1 found us</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">discovery: LIGHT at 10.227.246.198 found us</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">discovery: LIGHT at 127.0.0.1 found us</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">discovery: PURIFIER at 10.227.246.198 found us</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">discovery: PURIFIER at 127.0.0.1 found us</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">discovery: AC at 10.227.246.198 found us</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">discovery: AC at 127.0.0.1 found us</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">discovery: VACUUM at 10.227.246.198 found us</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">discovery: VACUUM at 127.0.0.1 found us</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">connection from 10.227.246.198:56695</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">connection from 10.227.246.198:56694</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">discovery: WASHER at 10.227.246.198 found us</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">discovery: WASHER at 127.0.0.1 found us</message>
+  <message time="2026-12-23 16:47:27" direction="IN" peer="10.227.246.198:56694" kind="HELLO" id="0" device="VACUUM" command="REGISTER">v1</message>
+  <message time="2026-12-23 16:47:27" direction="OUT" peer="VACUUM" kind="ACK" id="0" device="VACUUM" command="OK">registered</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">device VACUUM online (10.227.246.198:56694)</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">connection from 10.227.246.198:56696</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">discovery: CURTAIN at 10.227.246.198 found us</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">discovery: TV at 10.227.246.198 found us</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">discovery: FRIDGE at 10.227.246.198 found us</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">discovery: DOORBELL at 10.227.246.198 found us</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">discovery: CURTAIN at 127.0.0.1 found us</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">discovery: FRIDGE at 127.0.0.1 found us</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">discovery: TV at 127.0.0.1 found us</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">discovery: SPRINKLER at 10.227.246.198 found us</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">discovery: DOORBELL at 127.0.0.1 found us</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">discovery: SPRINKLER at 127.0.0.1 found us</message>
+  <message time="2026-12-23 16:47:27" direction="IN" peer="10.227.246.198:56696" kind="HELLO" id="0" device="WASHER" command="REGISTER">v1</message>
+  <message time="2026-12-23 16:47:27" direction="OUT" peer="WASHER" kind="ACK" id="0" device="WASHER" command="OK">registered</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">device WASHER online (10.227.246.198:56696)</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">connection from 10.227.246.198:56698</message>
+  <message time="2026-12-23 16:47:27" direction="IN" peer="10.227.246.198:56698" kind="HELLO" id="0" device="FRIDGE" command="REGISTER">v1</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">connection from 10.227.246.198:56700</message>
+  <message time="2026-12-23 16:47:27" direction="OUT" peer="FRIDGE" kind="ACK" id="0" device="FRIDGE" command="OK">registered</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">device FRIDGE online (10.227.246.198:56698)</message>
+  <message time="2026-12-23 16:47:27" direction="IN" peer="10.227.246.198:56700" kind="HELLO" id="0" device="CURTAIN" command="REGISTER">v1</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">connection from 10.227.246.198:56699</message>
+  <message time="2026-12-23 16:47:27" direction="OUT" peer="CURTAIN" kind="ACK" id="0" device="CURTAIN" command="OK">registered</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">device CURTAIN online (10.227.246.198:56700)</message>
+  <message time="2026-12-23 16:47:27" direction="IN" peer="10.227.246.198:56699" kind="HELLO" id="0" device="DOORBELL" command="REGISTER">v1</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">connection from 10.227.246.198:56697</message>
+  <message time="2026-12-23 16:47:27" direction="OUT" peer="DOORBELL" kind="ACK" id="0" device="DOORBELL" command="OK">registered</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">device DOORBELL online (10.227.246.198:56699)</message>
+  <message time="2026-12-23 16:47:27" direction="IN" peer="10.227.246.198:56697" kind="HELLO" id="0" device="TV" command="REGISTER">v1</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">connection from 10.227.246.198:56701</message>
+  <message time="2026-12-23 16:47:27" direction="OUT" peer="TV" kind="ACK" id="0" device="TV" command="OK">registered</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">device TV online (10.227.246.198:56697)</message>
+  <message time="2026-12-23 16:47:27" direction="IN" peer="10.227.246.198:56701" kind="HELLO" id="0" device="SPRINKLER" command="REGISTER">v1</message>
+  <message time="2026-12-23 16:47:27" direction="OUT" peer="SPRINKLER" kind="ACK" id="0" device="SPRINKLER" command="OK">registered</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">device SPRINKLER online (10.227.246.198:56701)</message>
+  <message time="2026-12-23 16:47:27" direction="IN" peer="TV" kind="EVT" id="0" device="TV" command="STATE">power=OFF,channel=1,volume=20,input=TV</message>
+  <message time="2026-12-23 16:47:27" direction="IN" peer="CURTAIN" kind="EVT" id="0" device="CURTAIN" command="STATE">position=0,moving=NO</message>
+  <message time="2026-12-23 16:47:27" direction="IN" peer="FRIDGE" kind="EVT" id="0" device="FRIDGE" command="STATE">temp=4,inside=4.0,mode=NORMAL,door=CLOSED</message>
+  <message time="2026-12-23 16:47:27" direction="IN" peer="DOORBELL" kind="EVT" id="0" device="DOORBELL" command="STATE">night_vision=AUTO,snapshots=0,last_ring=-</message>
+  <message time="2026-12-23 16:47:27" direction="IN" peer="SPRINKLER" kind="EVT" id="0" device="SPRINKLER" command="STATE">status=IDLE,remaining=0,water_l=0</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">connection from 10.227.246.198:56702</message>
+  <message time="2026-12-23 16:47:27" direction="IN" peer="10.227.246.198:56702" kind="HELLO" id="0" device="PURIFIER" command="REGISTER">v1</message>
+  <message time="2026-12-23 16:47:27" direction="OUT" peer="PURIFIER" kind="ACK" id="0" device="PURIFIER" command="OK">registered</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">device PURIFIER online (10.227.246.198:56702)</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">connection from 127.0.0.1:56703</message>
+  <message time="2026-12-23 16:47:27" direction="IN" peer="127.0.0.1:56703" kind="HELLO" id="0" device="LOCK" command="REGISTER">v1</message>
+  <message time="2026-12-23 16:47:27" direction="OUT" peer="LOCK" kind="ACK" id="0" device="LOCK" command="OK">registered</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">device LOCK online (127.0.0.1:56703)</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">connection from 10.227.246.198:56704</message>
+  <message time="2026-12-23 16:47:27" direction="IN" peer="10.227.246.198:56704" kind="HELLO" id="0" device="LIGHT" command="REGISTER">v1</message>
+  <message time="2026-12-23 16:47:27" direction="OUT" peer="LIGHT" kind="ACK" id="0" device="LIGHT" command="OK">registered</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">device LIGHT online (10.227.246.198:56704)</message>
+  <message time="2026-12-23 16:47:27" direction="IN" peer="10.227.246.198:56695" kind="HELLO" id="0" device="AC" command="REGISTER">v1</message>
+  <message time="2026-12-23 16:47:27" direction="OUT" peer="AC" kind="ACK" id="0" device="AC" command="OK">registered</message>
+  <message time="2026-12-23 16:47:27" direction="INFO" peer="central" kind="TEXT" id="" device="" command="">device AC online (10.227.246.198:56695)</message>
+  <message time="2026-12-23 16:47:28" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="STATE">power=OFF,speed=AUTO,level=0,pm25=24</message>
+  <message time="2026-12-23 16:47:28" direction="IN" peer="LIGHT" kind="EVT" id="0" device="LIGHT" command="STATE">living=OFF,living_brightness=100,living_color=WARM,kitchen=OFF,kitchen_brightness=100,kitchen_color=WARM,bedroom=OFF,bedroom_brightness=100,bedroom_color=WARM,hall=OFF,hall_brightness=100,hall_color=WARM</message>
+  <message time="2026-12-23 16:47:28" direction="IN" peer="VACUUM" kind="EVT" id="0" device="VACUUM" command="STATE">status=DOCKED,battery=100,progress=0,mode=NORMAL</message>
+  <message time="2026-12-23 16:47:28" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="STATE">power=OFF,temp=24,room=27.0,mode=AUTO,fan=MID</message>
+  <message time="2026-12-23 16:47:28" direction="IN" peer="WASHER" kind="EVT" id="0" device="WASHER" command="STATE">status=IDLE,program=COTTON,phase=IDLE,remaining=0</message>
+  <message time="2026-12-23 16:47:28" direction="IN" peer="LOCK" kind="EVT" id="0" device="LOCK" command="STATE">state=LOCKED,auto_lock=30,keypad=OK,wrong=0</message>
+  <message time="2026-12-23 16:47:32" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">24</message>
+  <message time="2026-12-23 16:47:32" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:47:37" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="STATE">power=OFF,speed=AUTO,level=0,pm25=25</message>
+  <message time="2026-12-23 16:47:37" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">25</message>
+  <message time="2026-12-23 16:47:37" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:47:42" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">25</message>
+  <message time="2026-12-23 16:47:42" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:47:47" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:47:47" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="STATE">power=OFF,speed=AUTO,level=0,pm25=26</message>
+  <message time="2026-12-23 16:47:47" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">26</message>
+  <message time="2026-12-23 16:47:52" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">26</message>
+  <message time="2026-12-23 16:47:52" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:47:57" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="STATE">power=OFF,speed=AUTO,level=0,pm25=27</message>
+  <message time="2026-12-23 16:47:57" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">27</message>
+  <message time="2026-12-23 16:47:57" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:48:02" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">27</message>
+  <message time="2026-12-23 16:48:02" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:48:07" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="STATE">power=OFF,speed=AUTO,level=0,pm25=28</message>
+  <message time="2026-12-23 16:48:07" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">28</message>
+  <message time="2026-12-23 16:48:07" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:48:12" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:48:12" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">28</message>
+  <message time="2026-12-23 16:48:17" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="STATE">power=OFF,speed=AUTO,level=0,pm25=29</message>
+  <message time="2026-12-23 16:48:17" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">29</message>
+  <message time="2026-12-23 16:48:17" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:48:22" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:48:22" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">29</message>
+  <message time="2026-12-23 16:48:27" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="STATE">power=OFF,speed=AUTO,level=0,pm25=30</message>
+  <message time="2026-12-23 16:48:27" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:48:27" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">30</message>
+  <message time="2026-12-23 16:48:32" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:48:32" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">30</message>
+  <message time="2026-12-23 16:48:37" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:48:37" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="STATE">power=OFF,speed=AUTO,level=0,pm25=31</message>
+  <message time="2026-12-23 16:48:37" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">31</message>
+  <message time="2026-12-23 16:48:42" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">31</message>
+  <message time="2026-12-23 16:48:42" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:48:47" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:48:47" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="STATE">power=OFF,speed=AUTO,level=0,pm25=32</message>
+  <message time="2026-12-23 16:48:47" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">32</message>
+  <message time="2026-12-23 16:48:52" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">32</message>
+  <message time="2026-12-23 16:48:52" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:48:57" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="STATE">power=OFF,speed=AUTO,level=0,pm25=33</message>
+  <message time="2026-12-23 16:48:57" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">33</message>
+  <message time="2026-12-23 16:48:57" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:49:02" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">33</message>
+  <message time="2026-12-23 16:49:02" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:49:07" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:49:07" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="STATE">power=OFF,speed=AUTO,level=0,pm25=34</message>
+  <message time="2026-12-23 16:49:07" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">34</message>
+  <message time="2026-12-23 16:49:12" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:49:12" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">34</message>
+  <message time="2026-12-23 16:49:17" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:49:17" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="STATE">power=OFF,speed=AUTO,level=0,pm25=35</message>
+  <message time="2026-12-23 16:49:17" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">35</message>
+  <message time="2026-12-23 16:49:22" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">35</message>
+  <message time="2026-12-23 16:49:22" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:49:27" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:49:27" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="STATE">power=OFF,speed=AUTO,level=0,pm25=36</message>
+  <message time="2026-12-23 16:49:27" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">36</message>
+  <message time="2026-12-23 16:49:32" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:49:32" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">36</message>
+  <message time="2026-12-23 16:49:37" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="STATE">power=OFF,speed=AUTO,level=0,pm25=37</message>
+  <message time="2026-12-23 16:49:37" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:49:37" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">37</message>
+  <message time="2026-12-23 16:49:42" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:49:42" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">37</message>
+  <message time="2026-12-23 16:49:47" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="STATE">power=OFF,speed=AUTO,level=0,pm25=38</message>
+  <message time="2026-12-23 16:49:47" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">38</message>
+  <message time="2026-12-23 16:49:47" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:49:52" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">38</message>
+  <message time="2026-12-23 16:49:52" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:49:57" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="STATE">power=OFF,speed=AUTO,level=0,pm25=39</message>
+  <message time="2026-12-23 16:49:57" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">39</message>
+  <message time="2026-12-23 16:49:57" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:50:02" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:50:02" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">39</message>
+  <message time="2026-12-23 16:50:07" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="STATE">power=OFF,speed=AUTO,level=0,pm25=40</message>
+  <message time="2026-12-23 16:50:07" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">40</message>
+  <message time="2026-12-23 16:50:07" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:50:12" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:50:12" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">40</message>
+  <message time="2026-12-23 16:50:17" direction="IN" peer="AC" kind="EVT" id="0" device="AC" command="TEMP">27.0</message>
+  <message time="2026-12-23 16:50:17" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="STATE">power=OFF,speed=AUTO,level=0,pm25=41</message>
+  <message time="2026-12-23 16:50:17" direction="IN" peer="PURIFIER" kind="EVT" id="0" device="PURIFIER" command="AQI">41</message>
+</log>
