@@ -325,7 +325,7 @@ class Lock:
 
     def state(self):
         return {"state": "LOCKED" if self.locked else "UNLOCKED", "auto_lock": self.auto_lock,
-                "keypad": "BLOCKED" if self.lockout else "OK"}
+                "keypad": "BLOCKED" if self.lockout else "OK", "wrong": self.wrong}
 
     def handle(self, cmd, p):
         self.events = []
