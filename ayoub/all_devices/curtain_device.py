@@ -37,46 +37,60 @@ class SmartCurtain(DeviceApp):
         if self.position == self.target:
             self.emit("MOVED", f"position={self.position}")
 
-    def build_ui(self, frame):
-        import tkinter as tk
-        self.canvas = tk.Canvas(frame, width=400, height=245, bg="#172333",
-                                highlightthickness=0)
-        self.canvas.pack(padx=8, pady=8)
-        row = tk.Frame(frame)
-        row.pack()
-        tk.Button(row, text="OPEN", command=lambda: self.local_action("OPEN")).pack(side="left")
-        for position in (25, 50, 75):
-            tk.Button(row, text=f"{position}%", command=lambda p=position:
-                      self.local_action("SET_POSITION", p)).pack(side="left")
-        tk.Button(row, text="CLOSE", command=lambda: self.local_action("CLOSE")).pack(side="left")
-        self.canvas.after(80, self._animate)
+    PLEATS = 11             # folds on each side of the window
 
-    def _animate(self):
-        if self.drawn != self.position:
-            self.drawn += max(-3, min(3, self.position - self.drawn))
-            self.refresh_ui()
-        self.canvas.after(80, self._animate)
+    def build_ui(self, frame):
+        from smart_ui import theme as T, widgets as W
+        from smart_ui.device_window import Stage
+        s = self.stage = Stage(frame, "curtain")
+        s.pack()
+        self.left, self.right = [], []
+        for i in range(self.PLEATS):
+            self.left.append(s.sprite(f"pleat_{i % 2}", 0, 0, "nw"))
+            self.right.append(s.sprite(f"pleat_{i % 2}", 0, 0, "ne"))
+        s.sprite("rod", 220, 14)
+        self.chip = s.chip(220, 231, "n")
+
+        row = W.line(frame, "Closed")
+        self.slider = W.Slider(row, 0, 100, lambda v: self.local_action("SET_POSITION", v), "%")
+        self.slider.pack(fill="x")
+        row = W.line(frame, "")
+        self.preset_row = W.Choice(row, (0, 25, 50, 75, 100), self._preset,
+                                   labels={0: "OPEN", 25: "25%", 50: "50%", 75: "75%", 100: "CLOSE"})
+        self.preset_row.pack(fill="x")
+
+    def _preset(self, position):
+        if position in (0, 100):
+            self.local_action("OPEN" if position == 0 else "CLOSE")
+        else:
+            self.local_action("SET_POSITION", position)
 
     def refresh_ui(self):
-        c = self.canvas
-        c.delete("all")
-        # the window: sky, sun and grass
-        c.create_rectangle(60, 25, 340, 185, fill="#7dd3fc", outline="")
-        c.create_oval(255, 40, 295, 80, fill="#fde047", outline="")
-        c.create_rectangle(60, 145, 340, 185, fill="#4ade80", outline="")
-        c.create_line(200, 25, 200, 185, fill="#e2e8f0", width=5)
-        c.create_rectangle(60, 25, 340, 185, outline="#e2e8f0", width=5)
-        # two curtains: 15 px each when open, they meet in the middle when closed
-        width = 15 + 130 * self.drawn / 100
-        for left, right in ((55, 55 + width), (345 - width, 345)):
-            c.create_rectangle(left, 20, right, 192, fill="#a1887f", outline="#6d4c41", width=2)
-            for i in range(1, 5):
-                x = left + (right - left) * i / 5
-                c.create_line(x, 22, x, 190, fill="#8d6e63", width=2)
-        c.create_line(45, 18, 355, 18, fill="#cbd5e1", width=6)
-        moving = "MOVING" if self.position != self.target else "STOPPED"
-        c.create_text(200, 220, text=f"{self.position}% closed  |  {moving}",
-                      fill="#e2e8f0", font=("Segoe UI", 12, "bold"))
+        from smart_ui import theme as T
+        moving = self.position != self.target
+        word = "OPEN" if self.position == 0 else "CLOSED" if self.position == 100 else f"{self.position}% CLOSED"
+        self.stage.show_chip(self.chip, f"MOVING TO {self.target}%" if moving else word, T.AMBER if moving else T.CYAN)
+        self.slider.show(self.target)
+        self.preset_row.show(self.target)
+        self._draw_curtain()
+        self.win.clock.play("curtain", self._animate)
+
+    def _draw_curtain(self):
+        """The folds move apart when the curtain closes, and daylight goes."""
+        gap = 2.6 + (15.2 - 2.6 - 2.3) * self.drawn / 100      # distance between two folds
+        for i in range(self.PLEATS):
+            self.stage.place_at(self.left[i], 68 + i * gap, 16)
+            self.stage.place_at(self.right[i], 372 - i * gap, 16)
+        self.stage.scene.light("day", 1 - self.drawn / 100, "#fff3dc")
+        self.stage.scene.show()
+
+    def _animate(self, dt):
+        from smart_ui.animate import approach
+        if self.drawn == self.position:
+            return False
+        self.drawn = approach(self.drawn, self.position, 40 * dt)
+        self._draw_curtain()
+        return True
 
 
 if __name__ == "__main__":

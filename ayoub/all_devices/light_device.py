@@ -48,38 +48,64 @@ class SmartLighting(DeviceApp):
         else:
             values["color"] = need_choice(parts[1], tuple(self.COLORS), "color")
 
+    # ------------------------------------------------------------ window --
+    WINDOW = (586, 610)
+
     def build_ui(self, frame):
         import tkinter as tk
-        self.canvas = tk.Canvas(frame, width=420, height=260, bg="#172333",
-                                highlightthickness=0)
-        self.canvas.pack(padx=8, pady=8)
-        buttons = tk.Frame(frame)
-        buttons.pack()
-        for room in self.ROOMS:
-            tk.Button(buttons, text=room.title() + " on/off",
-                      command=lambda r=room: self.local_action(
-                          "OFF" if self.rooms[r]["on"] else "ON", r)
-                      ).pack(side="left", padx=2)
+        from smart_ui import theme as T, widgets as W
+        top = W.row(frame, 2)
+        self.summary = W.label(top, "", 11, T.MUTED)
+        self.summary.pack(side="left")
+        W.Button(top, "ALL OFF", lambda: self.local_action("OFF_ALL")).pack(side="right")
+        W.Button(top, "ALL ON", lambda: self.local_action("ON_ALL"), kind="primary").pack(side="right", padx=6)
+        grid = tk.Frame(frame, bg=T.BG)
+        grid.pack()
+        self.cards = {}
+        for i, room in enumerate(self.ROOMS):
+            card = tk.Frame(grid, bg=T.RAISED, highlightthickness=1, highlightbackground=T.LINE)
+            card.grid(row=i // 2, column=i % 2, padx=(0 if i % 2 == 0 else 10, 0), pady=4)
+            self.cards[room] = self._room_card(card, room)
+
+    def _room_card(self, card, room):
+        """The picture of one room, with its power, brightness and color."""
+        from smart_ui import theme as T, widgets as W
+        from smart_ui.device_window import Stage
+        s = Stage(card, "room_" + room.lower(), 262, 116)
+        s.configure(highlightthickness=0)
+        s.pack()
+        s.words(10, 14, room, T.display(14), T.TEXT, "w")
+        chip = s.chip(254, 6, "ne")
+        row = W.row(card, 4, 8)
+        power = W.Button(row, "", lambda: self.local_action("OFF" if self.rooms[room]["on"] else "ON", room),
+                         icon="power", width=62, height=26)
+        power.pack(side="left")
+        slider = W.Slider(row, 0, 100, lambda v: self.local_action("SET_BRIGHTNESS", f"{room},{v}"), "%", width=140)
+        slider.pack(side="left", fill="x", expand=True, padx=(8, 0))
+        colors = W.Choice(card, tuple(self.COLORS), lambda c: self.local_action("SET_COLOR", f"{room},{c}"),
+                          dots=T.LAMP, height=24, size=10)
+        colors.pack(fill="x", padx=8, pady=(0, 8))
+        return s, chip, power, slider, colors
 
     def refresh_ui(self):
-        c = self.canvas
-        c.delete("all")
-        for i, room in enumerate(self.ROOMS):
-            x, y = 10 + (i % 2) * 205, 10 + (i // 2) * 125
+        from smart_ui import theme as T
+        for room, (s, chip, power, slider, colors) in self.cards.items():
             v = self.rooms[room]
-            color = "#394452"
-            if v["on"]:
-                base = self.COLORS[v["color"]]
-                scale = 0.25 + 0.75 * v["brightness"] / 100
-                rgb = [int(int(base[j:j+2], 16) * scale) for j in (1, 3, 5)]
-                color = "#%02x%02x%02x" % tuple(rgb)
-            c.create_rectangle(x, y, x+195, y+115, fill="#26364a", outline="#52657a")
-            c.create_text(x+97, y+15, text=room.title(), fill="#e2e8f0",
-                          font=("Segoe UI", 11, "bold"))
-            c.create_oval(x+74, y+30, x+120, y+76, fill=color, outline="#94a3b8", width=2)
-            c.create_rectangle(x+86, y+76, x+108, y+84, fill="#94a3b8", outline="")
-            label = f'{v["brightness"]}% · {v["color"]}' if v["on"] else "OFF"
-            c.create_text(x+97, y+99, text=label, fill="#e2e8f0")
+            lamp = T.LAMP[v["color"]]
+            strength = 0.25 + 0.75 * v["brightness"] / 100 if v["on"] else 0
+            s.scene.fade("lamp", strength, lamp)
+            s.show_chip(chip, f"ON {v['brightness']}%" if v["on"] else "OFF", lamp if v["on"] else T.FAINT)
+            power.config_state(selected=v["on"], text="ON" if v["on"] else "OFF")
+            slider.show(v["brightness"], lamp if v["on"] else T.FAINT)
+            colors.show(v["color"])
+        lit = sum(v["on"] for v in self.rooms.values())
+        self.summary.config(text=f"{lit} of {len(self.rooms)} rooms lit")
+        self.win.clock.play("lamps", self._animate)
+
+    def _animate(self, dt):
+        """Lamps brighten and dim softly. Stops when all have arrived."""
+        moving = [card[0].scene.step() for card in self.cards.values()]
+        return any(moving)
 
 
 if __name__ == "__main__":

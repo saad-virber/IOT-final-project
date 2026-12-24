@@ -1,11 +1,12 @@
 # Smart Home IoT Simulation
 
-One central control app and six smart devices. They talk over TCP with one
+One central control app and eleven smart devices. They talk over TCP with one
 text protocol: `KIND|ID|DEVICE:COMMAND:PARAMS`.
 
 | Folder | Owner | Content |
 |---|---|---|
-| `ayoub/` | Ayoub | Protocol, central app, shared device base, door lock, tests, protocol PDF |
+| `ayoub/` | Ayoub | Protocol, central app, shared device base, door lock, window design (`smart_ui/`), tests, protocol PDF |
+| `ayoub/all_devices/` | everyone | All eleven devices in one folder, and `start_all.py` |
 | `Ghita_Devices/` | Ghita | Smart lighting, air purifier |
 | `Saad_Appliances/` | Saad | Air conditioner, robot vacuum, washing machine, integration report |
 
@@ -18,9 +19,18 @@ cd ayoub
 python run_all.py
 ```
 
-This opens the central app and the six device windows. TV, curtain, fridge,
-doorbell and sprinkler are simulated without a window. Close the central
-window to stop everything.
+This opens the central app and the eleven device windows. Close the central
+window to stop everything. `python run_all.py --sim` opens only the central app
+and the lock, and simulates the other devices without a window.
+
+On two laptops: `python central_app.py` in `ayoub/` on the first one, then
+`python start_all.py <IP of the first laptop>` in `ayoub/all_devices/` on the
+second one. Start each device only once, and only one central app.
+
+![The central app](ayoub/docs/screenshots/central_control.jpg)
+
+How the interface is built, what changed and what is not tested yet:
+[ayoub/docs/UI_REDESIGN.md](ayoub/docs/UI_REDESIGN.md).
 
 To run one device alone (for example on another laptop on the same network):
 
@@ -34,6 +44,8 @@ The device finds the central app by itself. If it does not, add
 `--host <IP of the central laptop>`.
 
 ## Run the tests
+
+The window tests (`tests/test_ui.py`) open small windows for a few seconds.
 
 ```powershell
 cd ayoub

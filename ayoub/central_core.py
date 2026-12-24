@@ -649,9 +649,18 @@ class CentralCore:
             if rule_matches(rule, device, event, params):
                 rule["fired"] = rule.get("fired", 0) + 1
                 self.info(f"rule '{rule['name']}' fired by {device}:{event}:{params}")
-                for body in rule["then"]:
-                    self.send_body(body)
-                self.notify("rules", None)
+                # "last" is only for the Rules tab: when, why, and the real answers
+                last = rule["last"] = {"time": time.strftime("%H:%M:%S"),
+                                       "cause": f"{device}:{event}" + (f":{params}" if params else ""),
+                                       "results": [None] * len(rule["then"])}
+                for i, body in enumerate(rule["then"]):
+                    self.send_body(body, callback=lambda r, i=i, last=last: self._rule_answer(last, i, r))
+                self.notify("rules", rule)
+
+    def _rule_answer(self, last, i, result):
+        """A command sent by a rule was answered (or refused)."""
+        last["results"][i] = result.code
+        self.notify("rules", None)
 
     # ------------------------------------------------------------ info --
     def snapshot(self):

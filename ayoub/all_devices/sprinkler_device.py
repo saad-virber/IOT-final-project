@@ -3,7 +3,7 @@ import math
 
 from device_base import DeviceApp, run_device
 from protocol import DeviceError, need_int
-from appliance_ui import canvas_for, caption, no_params
+from appliance_ui import no_params
 
 
 class GardenSprinkler(DeviceApp):
@@ -41,44 +41,50 @@ class GardenSprinkler(DeviceApp):
         if self.remaining == 0:
             self.emit("DONE", f"water_l={self.water:.0f}")
 
-    def build_ui(self, frame):
-        import tkinter as tk
-        self.canvas = canvas_for(frame)
-        row = tk.Frame(frame)
-        row.pack()
-        for minutes in (1, 2, 5):
-            tk.Button(row, text=f"Water {minutes} min", command=lambda m=minutes:
-                      self.local_action("START", m)).pack(side="left")
-        tk.Button(row, text="STOP", command=lambda: self.local_action("STOP")).pack(side="left")
-        self.canvas.after(80, self._animate)
+    DROPS = 22              # drops in each of the two jets
 
-    def _animate(self):
-        if self.remaining > 0:
-            self.angle += 0.12
-            self.refresh_ui()
-        self.canvas.after(80, self._animate)
+    def build_ui(self, frame):
+        from smart_ui import theme as T, widgets as W
+        from smart_ui.device_window import Stage
+        s = self.stage = Stage(frame, "sprinkler")
+        s.pack()
+        self.drops = [s.sprite("drop", 0, 0, state="hidden") for _ in range(2 * self.DROPS)]
+        self.flow = 0.0
+        self.chip = s.chip(18, 14)
+        self.time_text = s.reading(18, 52, "Time left", 34)
+        self.water_text = s.reading(422, 22, "Water used", 26, anchor="e")
+
+        row = W.line(frame, "Water")
+        for minutes in (1, 2, 5):
+            W.Button(row, f"{minutes} MIN", lambda m=minutes: self.local_action("START", m),
+                     kind="primary" if minutes == 2 else "normal", width=78).pack(side="left", padx=(0, 6))
+        self.stop_btn = W.Button(row, "STOP", lambda: self.local_action("STOP"), kind="danger", width=78)
+        self.stop_btn.pack(side="right")
+        W.label(frame, f"Demo speed: one watering minute lasts {self.SECONDS_PER_MINUTE} seconds.", 11, T.FAINT).pack(anchor="w", pady=4)
 
     def refresh_ui(self):
-        c = self.canvas
-        c.delete("all")
-        c.create_rectangle(0, 150, 380, 185, fill="#2e7d32", outline="")
-        for x in range(8, 380, 16):                     # grass
-            c.create_line(x, 152, x + 3, 143, fill="#66bb6a", width=2)
-        for x, color in ((45, "#f472b6"), (90, "#facc15"), (290, "#f87171"), (335, "#c084fc")):
-            c.create_line(x, 150, x, 128, fill="#66bb6a", width=3)
-            c.create_oval(x - 7, 115, x + 7, 129, fill=color, outline="")
-        if self.remaining > 0:                          # the head turns, drops fly
-            reach = 150 * math.cos(self.angle)
-            for jet in (reach, -reach):
-                for i in range(1, 13):
-                    t = i / 12
-                    x, y = 190 + jet * t, 118 - 320 * t * (1 - t) + 30 * t
-                    c.create_oval(x - 3, y - 3, x + 3, y + 3, fill="#7dd3fc", outline="")
-        c.create_rectangle(185, 122, 195, 160, fill="#94a3b8", outline="")
-        c.create_rectangle(175, 114, 205, 124, fill="#4db6ac", outline="")
-        status = "WATERING" if self.remaining > 0 else "IDLE"
-        caption(c, f"{status}  |  {self.remaining} s left", 203)
-        caption(c, f"Water used: {self.water:.0f} L", 226, size=10)
+        from smart_ui import theme as T
+        s, on = self.stage, self.remaining > 0
+        s.show_chip(self.chip, "WATERING" if on else "IDLE", T.CYAN if on else T.FAINT)
+        s.write(self.time_text, f"{self.remaining} s", T.TEXT if on else T.OFF)
+        s.write(self.water_text, f"{self.water:.0f} L")
+        s.scene.fade("wet", 0.75 if on else 0, "#7fd4ff")
+        self.stop_btn.config_state(enabled=on)
+        self.win.clock.play("water", self._animate)
+
+    def _animate(self, dt):
+        """The head turns, so the two jets reach far, then near, then far."""
+        s, on = self.stage, self.remaining > 0
+        changing = s.scene.step(0.15)
+        self.angle += 1.5 * dt
+        self.flow = (self.flow + 0.55 * dt) % 1
+        reach = 175 * math.cos(self.angle)
+        for i, drop in enumerate(self.drops):
+            t = (i % self.DROPS + self.flow * self.DROPS) / self.DROPS % 1       # 0 = head, 1 = ground
+            way = reach if i < self.DROPS else -reach
+            s.place_at(drop, 220 + way * t, 187 - 400 * t * (1 - t) + 45 * t)
+            s.itemconfigure(drop, state="normal" if on else "hidden")
+        return on or changing
 
 
 if __name__ == "__main__":

@@ -1,17 +1,8 @@
-"""Small shared drawing helpers for the three appliance windows."""
+"""Small shared helper for the appliances.
 
-
-def canvas_for(frame, width=380, height=240):
-    import tkinter as tk
-    canvas = tk.Canvas(frame, width=width, height=height, bg="#172333",
-                       highlightthickness=0)
-    canvas.pack(padx=8, pady=8)
-    return canvas
-
-
-def caption(canvas, text, y=220, color="#e2e8f0", size=12):
-    canvas.create_text(190, y, text=text, fill=color,
-                       font=("Segoe UI", size, "bold"))
+The drawing helpers that were here moved to ayoub/smart_ui, so that all
+eleven windows use the same colors, buttons and pictures.
+"""
 
 
 def no_params(params):

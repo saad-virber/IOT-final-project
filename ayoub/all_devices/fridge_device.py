@@ -1,7 +1,7 @@
 """Smart fridge simulation. Run with: python fridge_device.py"""
 from device_base import DeviceApp, run_device
 from protocol import DeviceError, need_choice, need_int
-from appliance_ui import canvas_for, caption, no_params
+from appliance_ui import no_params
 
 
 class SmartFridge(DeviceApp):
@@ -53,46 +53,55 @@ class SmartFridge(DeviceApp):
             self.inside += max(-speed, min(speed, self.target - self.inside))
 
     def build_ui(self, frame):
-        import tkinter as tk
-        self.canvas = canvas_for(frame)
-        row = tk.Frame(frame)
-        row.pack()
-        tk.Button(row, text="Open / close door", command=lambda: self.local_action(
-            "CLOSE_DOOR" if self.door == "OPEN" else "OPEN_DOOR")).pack(side="left")
-        tk.Button(row, text="Temp -", command=lambda: self.local_action(
-            "SET_TEMP", max(1, self.temp - 1))).pack(side="left")
-        tk.Button(row, text="Temp +", command=lambda: self.local_action(
-            "SET_TEMP", min(8, self.temp + 1))).pack(side="left")
-        for mode in self.MODES:
-            tk.Button(row, text=mode, command=lambda m=mode:
-                      self.local_action("SET_MODE", m)).pack(side="left")
+        from smart_ui import theme as T, widgets as W
+        from smart_ui.device_window import Stage
+        s = self.stage = Stage(frame, "fridge")
+        s.pack()
+        self.leaf = s.sprite("fridgedoor_0", 0, 0, "nw")
+        self.opened = 0.0                                       # drawing: 0 closed ... 5 open
+        self.door_text = s.words(116, 66, "", T.display(24), T.CYAN)
+        self.chip = s.chip(262, 18)
+        self.inside_text = s.reading(262, 54, "Inside", 44)
+        self.set_text = s.reading(262, 130, "Wanted", 24)
+        self.mode_text = s.reading(340, 130, "Mode", 18)
+        self.alarm_chip = s.chip(262, 188)
+
+        row = W.line(frame, "Wanted")
+        self.slider = W.Slider(row, 1, 8, lambda v: self.local_action("SET_TEMP", v), "°C")
+        self.slider.pack(side="left", fill="x", expand=True)
+        self.door_btn = W.Button(row, "", lambda: self.local_action(
+            "CLOSE_DOOR" if self.door == "OPEN" else "OPEN_DOOR"), kind="primary", width=110)
+        self.door_btn.pack(side="right", padx=(8, 0))
+        row = W.line(frame, "Mode")
+        self.mode_row = W.Choice(row, self.MODES, lambda m: self.local_action("SET_MODE", m),
+                                 labels={"FAST_COOL": "FAST COOL"})
+        self.mode_row.pack(fill="x")
 
     def refresh_ui(self):
-        c = self.canvas
-        c.delete("all")
-        c.create_rectangle(130, 10, 250, 175, fill="#cbd5e1", outline="#64748b", width=3)
-        if self.door == "OPEN":
-            c.create_rectangle(138, 18, 242, 167, fill="#fef9c3", outline="")
-            for y in (65, 115):
-                c.create_line(138, y, 242, y, fill="#94a3b8", width=3)
-            c.create_oval(150, 45, 168, 63, fill="#ef4444", outline="")        # apple
-            c.create_rectangle(190, 33, 205, 63, fill="white", outline="#94a3b8")   # milk
-            c.create_rectangle(150, 95, 190, 113, fill="#fbbf24", outline="")  # cheese
-            c.create_oval(165, 140, 200, 165, fill="#22c55e", outline="")      # salad
-            c.create_polygon(250, 10, 310, 28, 310, 193, 250, 175,             # the door
-                             fill="#94a3b8", outline="#64748b", width=3)
-        else:
-            c.create_line(130, 65, 250, 65, fill="#64748b", width=3)
-            c.create_line(142, 30, 142, 55, fill="#475569", width=5)
-            c.create_line(142, 80, 142, 125, fill="#475569", width=5)
-            c.create_rectangle(170, 85, 236, 113, fill="#0f172a", outline="")
-            c.create_text(203, 99, text=f"{self.inside:.1f}°C", fill="#4dd0e1",
-                          font=("Segoe UI", 12, "bold"))
-        caption(c, f"Inside {self.inside:.1f}°C  |  Set {self.temp}°C  |  {self.mode}", 205)
-        if self.door == "OPEN" and self.open_for >= self.ALARM_AFTER:
-            caption(c, "ALARM: close the door!", 226, "#ef4444")
-        else:
-            caption(c, f"Door {self.door}", 226, size=10)
+        from smart_ui import theme as T
+        s, is_open = self.stage, self.door == "OPEN"
+        alarm = is_open and self.open_for >= self.ALARM_AFTER
+        warm = self.inside > 8
+        s.scene.fade("inside", 1.0 if is_open else 0, "#fff6e2")
+        s.show_chip(self.chip, f"DOOR {self.door}", T.AMBER if is_open else T.CYAN)
+        s.write(self.inside_text, f"{self.inside:.1f}°C", T.AMBER if warm else T.TEXT)
+        s.write(self.set_text, f"{self.temp}°C")
+        s.write(self.mode_text, self.mode.replace("_", " "))
+        s.show_chip(self.alarm_chip, "ALARM: CLOSE THE DOOR" if alarm else f"OPEN FOR {self.open_for} s" if is_open else "",
+                    T.RED if alarm else T.AMBER)
+        self.door_btn.config_state(text="CLOSE DOOR" if is_open else "OPEN DOOR")
+        self.slider.show(self.temp)
+        self.mode_row.show(self.mode)
+        self.win.clock.play("door", self._animate)
+
+    def _animate(self, dt):
+        """The door turns to where the real door is."""
+        from smart_ui.animate import approach
+        s, goal = self.stage, 5 if self.door == "OPEN" else 0
+        self.opened = approach(self.opened, goal, 11 * dt)
+        s.change(self.leaf, f"fridgedoor_{round(self.opened)}")
+        s.write(self.door_text, f"{self.inside:.1f}°" if self.opened == 0 else "")
+        return s.scene.step() or self.opened != goal
 
 
 if __name__ == "__main__":

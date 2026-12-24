@@ -1,7 +1,7 @@
 """Smart TV simulation. Run with: python tv_device.py"""
 from device_base import DeviceApp, run_device
 from protocol import DeviceError, need_choice, need_int
-from appliance_ui import canvas_for, caption, no_params
+from appliance_ui import no_params
 
 
 class SmartTV(DeviceApp):
@@ -43,56 +43,49 @@ class SmartTV(DeviceApp):
     def _zap(self, step):
         self.local_action("SET_CHANNEL", (self.channel - 1 + step) % 9 + 1)
 
-    def _louder(self, step):
-        self.local_action("SET_VOLUME", max(0, min(100, self.volume + step)))
-
     def build_ui(self, frame):
-        import tkinter as tk
-        self.canvas = canvas_for(frame)
-        row = tk.Frame(frame)
-        row.pack()
-        for text, action in (
-                ("ON", lambda: self.local_action("ON")),
-                ("OFF", lambda: self.local_action("OFF")),
-                ("CH -", lambda: self._zap(-1)),
-                ("CH +", lambda: self._zap(1)),
-                ("VOL -", lambda: self._louder(-5)),
-                ("VOL +", lambda: self._louder(5)),
-                ("TV", lambda: self.local_action("SET_INPUT", "TV")),
-                ("CAMERA", lambda: self.local_action("SET_INPUT", "CAMERA"))):
-            tk.Button(row, text=text, command=action).pack(side="left")
+        from smart_ui import theme as T, widgets as W
+        from smart_ui.device_window import Stage
+        s = self.stage = Stage(frame, "tv")
+        s.pack()
+        self.picture = s.sprite("screen_1", 82, 18, "nw", state="hidden")
+        self.number = s.words(346, 34, "", T.display(24), "#ffffff", "e")
+        self.off_text = s.words(220, 99, "STANDBY", T.display(16), T.OFF)
+        self.led = s.create_oval(T.px(217), T.px(184), T.px(223), T.px(190), outline="")
+        self.chip = s.chip(220, 233, "n")
+
+        row = W.line(frame, "Channel")
+        self.power_btn = W.Button(row, "", lambda: self.local_action("OFF" if self.power == "ON" else "ON"),
+                                  icon="power", width=64)
+        self.power_btn.pack(side="right", padx=(8, 0))
+        W.Button(row, "CH -", lambda: self._zap(-1), width=52).pack(side="left")
+        W.Button(row, "CH +", lambda: self._zap(1), width=52).pack(side="left", padx=6)
+        self.input_row = W.Choice(row, ("TV", "CAMERA"), lambda v: self.local_action("SET_INPUT", v), height=30)
+        self.input_row.pack(side="left", fill="x", expand=True)
+        row = W.line(frame, "")
+        self.channel_row = W.Choice(row, tuple(self.CHANNELS), lambda n: self.local_action("SET_CHANNEL", n))
+        self.channel_row.pack(fill="x")
+        row = W.line(frame, "Volume")
+        self.volume_bar = W.Slider(row, 0, 100, lambda v: self.local_action("SET_VOLUME", v), "%", T.VIOLET)
+        self.volume_bar.pack(fill="x")
 
     def refresh_ui(self):
-        c = self.canvas
-        c.delete("all")
-        c.create_rectangle(50, 12, 330, 168, fill="#0f172a", outline="#64748b", width=5)
-        c.create_rectangle(150, 172, 230, 180, fill="#64748b", outline="")
-        if self.power == "OFF":
-            c.create_text(190, 90, text="OFF", fill="#334155", font=("Segoe UI", 20, "bold"))
-        elif self.input == "CAMERA":
-            self._draw_camera(c)
-        else:
-            name, color = self.CHANNELS[self.channel]
-            c.create_rectangle(56, 18, 324, 162, fill=color, outline="")
-            c.create_text(190, 82, text=name, fill="white", font=("Segoe UI", 26, "bold"))
-            c.create_text(310, 34, text=str(self.channel), fill="white",
-                          font=("Segoe UI", 16, "bold"))
-        caption(c, f"{self.power}  |  Channel {self.channel}  |  {self.input}", 197)
-        c.create_text(62, 222, text=f"Volume {self.volume}", fill="#e2e8f0")
-        c.create_rectangle(110, 216, 330, 228, fill="#334155", outline="")
-        c.create_rectangle(110, 216, 110 + 2.2 * self.volume, 228, fill="#ba68c8", outline="")
-
-    @staticmethod
-    def _draw_camera(c):
-        """The picture of the doorbell camera: a visitor at the front door."""
-        c.create_rectangle(56, 18, 324, 162, fill="#475569", outline="")
-        c.create_rectangle(56, 135, 324, 162, fill="#334155", outline="")
-        c.create_oval(170, 50, 210, 90, fill="#fcd9b6", outline="")
-        c.create_arc(145, 92, 235, 210, start=0, extent=180, fill="#38bdf8", outline="")
-        c.create_rectangle(56, 150, 324, 162, fill="#334155", outline="")
-        c.create_oval(66, 28, 76, 38, fill="#ef4444", outline="")
-        c.create_text(84, 33, text="FRONT DOOR", fill="white", anchor="w",
-                      font=("Segoe UI", 9, "bold"))
+        from smart_ui import theme as T
+        s, on, camera = self.stage, self.power == "ON", self.input == "CAMERA"
+        name, color = self.CHANNELS[self.channel]
+        s.scene.fade("glow", 0.9 if on else 0, "#9fc4dd" if camera else T.blend(color, "#ffffff", 0.25))
+        s.change(self.picture, "screen_camera" if camera else f"screen_{self.channel}")
+        s.itemconfigure(self.picture, state="normal" if on else "hidden")
+        s.itemconfigure(self.off_text, state="hidden" if on else "normal")
+        s.itemconfigure(self.led, fill=T.CYAN if on else T.RED)
+        s.write(self.number, "" if not on or camera else str(self.channel))
+        s.show_chip(self.chip, "OFF" if not on else "FRONT DOOR CAMERA" if camera else f"CHANNEL {self.channel}, {name}",
+                    T.CYAN if on else T.FAINT)
+        self.power_btn.config_state(selected=on, text=self.power)
+        self.input_row.show(self.input)
+        self.channel_row.show(self.channel)
+        self.volume_bar.show(self.volume, T.VIOLET if on else T.FAINT)
+        self.win.clock.play("glow", lambda dt: s.scene.step())
 
 
 if __name__ == "__main__":

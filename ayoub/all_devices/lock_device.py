@@ -119,27 +119,44 @@ class SmartLock(DeviceApp):
                 self._lock("AUTO")
 
     # --------------------------------------------------------------- UI --
+    WINDOW = (464, 580)
+
     def build_ui(self, frame):
-        import tkinter as tk     # imported here so --headless works without Tk
-        frame.columnconfigure(0, weight=1)
-        self.canvas = tk.Canvas(frame, width=230, height=300, bg="#263238", highlightthickness=0)
-        self.canvas.grid(row=0, column=0, rowspan=2, padx=(0, 10))
+        # imported here so --headless works without Tk
+        import tkinter as tk
+        from smart_ui import images as I, theme as T, widgets as W
+        from smart_ui.device_window import Stage
+        s = self.stage = Stage(frame, "lock", 206, 330)
+        s.pack(side="left")
+        self.bolt = s.sprite("bolt_6", 132, 165, "w")
+        self.bolt_out = 6.0                      # 6 = in the frame (locked), 0 = pulled back
+        self.badge = s.create_image(T.px(61), T.px(128), image=I.icon("LOCK", 24, "on"))
+        self.chip = s.chip(103, 292, "n")
 
-        pad = tk.Frame(frame, bg="#37474f", padx=8, pady=8)
-        pad.grid(row=0, column=1, sticky="n")
-        self.screen = tk.Label(pad, text="", width=16, font=("Consolas", 14, "bold"),
-                               bg="#102027", fg="#80cbc4", pady=6)
-        self.screen.grid(row=0, column=0, columnspan=3, pady=(0, 6))
-        keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "OK"]
-        for i, k in enumerate(keys):
-            tk.Button(pad, text=k, width=4, height=1, font=("Segoe UI", 12, "bold"),
-                      command=lambda k=k: self._key(k)).grid(row=1 + i // 3, column=i % 3, padx=2, pady=2)
-
-        side = tk.Frame(frame)
-        side.grid(row=1, column=1, sticky="n", pady=8)
-        tk.Button(side, text="Lock now (inside button)", command=self._inside_lock).pack(fill="x")
-        self.info = tk.Label(side, text="", justify="left", font=("Segoe UI", 10))
-        self.info.pack(fill="x", pady=6)
+        side = tk.Frame(frame, bg=T.BG)
+        side.pack(side="left", fill="both", expand=True, padx=(12, 0))
+        self.screen = tk.Label(side, bg="#07121c", font=T.mono(17), fg=T.CYAN, height=2, width=10,
+                               highlightthickness=1, highlightbackground=T.LINE)
+        self.screen.pack(fill="x")
+        self.hint = W.label(side, "", 11, T.MUTED, anchor="w", justify="left", wraplength=T.px(215))
+        self.hint.pack(fill="x", pady=(5, 3))
+        pad = tk.Frame(side, bg=T.BG)
+        pad.pack(fill="x")
+        self.keys = []
+        for i, k in enumerate(("1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "OK")):
+            b = W.Button(pad, {"C": "CLEAR"}.get(k, k), lambda k=k: self._key(k), height=40, width=40,
+                         size=11 if k == "C" else 15, kind="primary" if k == "OK" else "normal")
+            b.grid(row=i // 3, column=i % 3, sticky="ew", padx=(0 if i % 3 == 0 else 5, 0), pady=(0, 5))
+            pad.columnconfigure(i % 3, weight=1, uniform="k")
+            self.keys.append(b)
+        for key in "0123456789":                 # the computer keyboard works too
+            self.root.bind(f"<KeyPress-{key}>", lambda e, k=key: self._key(k))
+        self.root.bind("<BackSpace>", lambda e: self._key("C"))
+        self.lock_btn = W.Button(side, "LOCK NOW (inside button)", self._inside_lock, height=34)
+        self.lock_btn.pack(fill="x", pady=(2, 6))
+        W.caption(side, "Auto-lock after").pack(anchor="w")
+        self.auto_slider = W.Slider(side, 5, 300, lambda v: self.local_action("SET_AUTO_LOCK", v), " s")
+        self.auto_slider.pack(fill="x")
 
     def _key(self, k):
         """A key of the keypad window was pressed."""
@@ -160,35 +177,46 @@ class SmartLock(DeviceApp):
         self.source = "APP"
 
     def refresh_ui(self):
-        c = self.canvas
-        c.delete("all")
-        blocked = self.blocked_for > 0
-        color = "#e53935" if self.locked else "#43a047"
+        from smart_ui import images as I, theme as T
+        s, blocked = self.stage, self.blocked_for > 0
+        color = T.RED if blocked else T.CYAN if self.locked else T.AMBER
+        s.scene.fade("ring", 1.0, color)
+        s.show_chip(self.chip, "LOCKED" if self.locked else "UNLOCKED", T.CYAN if self.locked else T.AMBER)
+        s.itemconfigure(self.badge, image=I.icon("LOCK", 24, "on" if self.locked else "dim"))
+        # the small screen of the keypad
+        wrong = self.wrong > 0 and "wrong" in self.message
         if blocked:
-            color = "#ff6f00"
-        # door frame + door (drawn open as a thin trapezoid when unlocked)
-        c.create_rectangle(40, 30, 190, 290, outline="#90a4ae", width=6)
-        if self.locked:
-            c.create_rectangle(46, 36, 184, 284, fill="#8d6e63", outline="")
-            c.create_oval(160, 150, 174, 164, fill="#ffd54f", outline="")
-            c.create_rectangle(184, 150, 200, 160, fill=color, outline="")   # the bolt
+            self.screen.config(text=f"BLOCKED {self.blocked_for} s", fg=T.RED, highlightbackground=T.RED)
+        elif self.typed:
+            self.screen.config(text="\u25cf " * len(self.typed) + "_ " * (4 - len(self.typed)), fg=T.CYAN, highlightbackground=T.CYAN)
+        elif wrong:
+            self.screen.config(text="WRONG PIN", fg=T.RED, highlightbackground=T.RED)
+        elif not self.locked:
+            self.screen.config(text="OPEN", fg=T.AMBER, highlightbackground=T.AMBER)
         else:
-            c.create_polygon(46, 36, 90, 56, 90, 264, 46, 284, fill="#6d4c41", outline="")
-        c.create_text(115, 15, text="LOCKED" if self.locked else "UNLOCKED",
-                      fill=color, font=("Segoe UI", 14, "bold"))
-        if not self.connected:
-            c.create_text(115, 160, text="OFFLINE", fill="#bdbdbd", font=("Segoe UI", 18, "bold"))
+            self.screen.config(text="ENTER PIN", fg=T.CYAN, highlightbackground=T.LINE)
+        if blocked:
+            hint = f"{MAX_TRIES} wrong PINs. Even the right PIN is refused now."
+        elif not self.locked:
+            hint = f"Locks again by itself in {self.relock_in} s"
+        elif self.wrong:
+            hint = f"Wrong PINs: {self.wrong} of {MAX_TRIES} before the keypad blocks"
+        else:
+            hint = "4 digits, then OK"
+        self.hint.config(text=hint, fg=T.RED if blocked or wrong else T.MUTED)
+        for b in self.keys:
+            b.config_state(enabled=not blocked)
+        self.lock_btn.config_state(enabled=not self.locked)
+        self.auto_slider.show(self.auto_lock)
+        self.win.clock.play("bolt", self._animate)
 
-        stars = "*" * len(self.typed)
-        if blocked:
-            self.screen.config(text=f"BLOCKED {self.blocked_for}s", fg="#ff8a65")
-        else:
-            self.screen.config(text=stars or self.message[:16], fg="#80cbc4")
-        lines = [f"Auto-lock: {self.auto_lock} s"]
-        if not self.locked:
-            lines.append(f"Locks again in {self.relock_in} s")
-        lines.append(f"Wrong PINs: {self.wrong}/{MAX_TRIES}")
-        self.info.config(text="\n".join(lines))
+    def _animate(self, dt):
+        """The bolt slides to where the real lock is."""
+        from smart_ui.animate import approach
+        goal = 6 if self.locked else 0
+        self.bolt_out = approach(self.bolt_out, goal, 16 * dt)
+        self.stage.change(self.bolt, f"bolt_{round(self.bolt_out)}")
+        return self.stage.scene.step() or self.bolt_out != goal
 
 
 if __name__ == "__main__":

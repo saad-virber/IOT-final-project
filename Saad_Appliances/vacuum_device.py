@@ -1,7 +1,7 @@
 """Robot vacuum simulation. Run with: python vacuum_device.py"""
 from device_base import DeviceApp, run_device
 from protocol import DeviceError, need_choice
-from appliance_ui import canvas_for, caption, no_params
+from appliance_ui import no_params
 
 
 class RobotVacuum(DeviceApp):
@@ -74,51 +74,99 @@ class RobotVacuum(DeviceApp):
         elif self.status == "DOCKED":
             self.battery = min(100, self.battery + 2)
 
+    # ------------------------------------------------------------ window --
+    # The route on the drawing: from the dock, then six rows across the room.
+    ROUTE = [(40, 34)] + [(x, y) for i, y in enumerate((58, 90, 122, 154, 186, 218))
+                          for x in ((40, 400) if i % 2 == 0 else (400, 40))]
+    DOCK = (40, 34)
+
     def build_ui(self, frame):
-        self.canvas = canvas_for(frame)
-        import tkinter as tk
-        row = tk.Frame(frame)
-        row.pack()
-        for cmd in ("START", "PAUSE", "STOP", "DOCK"):
-            tk.Button(row, text=cmd, command=lambda c=cmd: self.local_action(c)).pack(side="left")
+        from smart_ui import widgets as W
+        from smart_ui.device_window import Stage
+        from smart_ui.images import Reveal
+        s = self.stage = Stage(frame, "vacuum")
+        s.pack()
+        self.trail = Reveal(s, "vac_trail", 0, 0, "nw")
+        self.robot = s.sprite("robot_0", *self.DOCK)
+        self.spot, self.heading, self.shown = self.DOCK, 90.0, 0.0
+        self.chip = s.chip(222, 8, "n")
+
+        row = W.line(frame, "Battery")
+        self.battery_text = W.label(row, "", 11, bold=True, width=5, anchor="e")
+        self.battery_text.pack(side="right")
+        self.battery_bar = W.Bar(row, 8)
+        self.battery_bar.pack(side="left", fill="x", expand=True)
+        row = W.line(frame, "Cleaned")
+        self.clean_text = W.label(row, "", 11, bold=True, width=5, anchor="e")
+        self.clean_text.pack(side="right")
+        self.clean_bar = W.Bar(row, 8)
+        self.clean_bar.pack(side="left", fill="x", expand=True)
+        row = W.line(frame, "Mode")
+        self.mode_row = W.Choice(row, ("QUIET", "NORMAL", "TURBO"), lambda m: self.local_action("SET_MODE", m))
+        self.mode_row.pack(fill="x")
+        row = W.row(frame, 4)
+        self.buttons = {}
+        for i, cmd in enumerate(("START", "PAUSE", "STOP", "DOCK")):
+            b = W.Button(row, "GO TO DOCK" if cmd == "DOCK" else cmd, lambda c=cmd: self.local_action(c),
+                         kind="primary" if cmd == "START" else "normal", width=40)
+            b.grid(row=0, column=i, sticky="ew", padx=(6 if i else 0, 0))
+            row.columnconfigure(i, weight=1, uniform="b")
+            self.buttons[cmd] = b
 
     def refresh_ui(self):
-        c = self.canvas
-        c.delete("all")
-        c.create_rectangle(18, 12, 362, 163, fill="#344256", outline="#94a3b8")
-        for i in range(8):
-            x = 45 + i * 40
-            c.create_line(x, 12, x, 163, fill="#415168")
-        c.create_rectangle(22, 18, 52, 40, fill="#f59e0b", outline="")
-        c.create_text(37, 29, text="D", fill="#172333")
-        if self.status != "DOCKED" and self.position > 0:
-            # lighter trail over the part already cleaned
-            trail = [self._position(n) for n in range(self.position + 1)]
-            c.create_line(*[v for point in trail for v in point], fill="#64809c", width=20,
-                          capstyle="round", joinstyle="round")
-        x, y = (37, 29) if self.status == "DOCKED" else self._position(self.position)
-        if self.status == "DOCKING":
-            # drive back to the dock in 6 steps
-            done = (6 - self.dock_seconds) / 6
-            x, y = x + (37 - x) * done, y + (29 - y) * done
-        c.create_oval(x-12, y-12, x+12, y+12, fill="#38bdf8", outline="#e2e8f0", width=2)
-        caption(c, f"{self.status}  |  {self.mode}", 178)
+        from smart_ui import theme as T
+        s = self.stage
+        colors = {"CLEANING": T.CYAN, "PAUSED": T.AMBER, "DOCKING": T.VIOLET, "DOCKED": T.GREEN, "IDLE": T.FAINT}
+        word = "CHARGING" if self.status == "DOCKED" and self.battery < 100 else self.status
+        s.show_chip(self.chip, word, colors[self.status])
+        s.scene.fade("dock", 1.0 if self.status == "DOCKED" else 0.35, T.GREEN if self.status == "DOCKED" else T.CYAN)
         low = self.battery < 15
-        self._bar(202, f"Battery {self.battery}%", self.battery, "#ef4444" if low else "#22c55e")
-        self._bar(224, f"Cleaned {self.progress}%", self.progress, "#38bdf8")
+        self.battery_bar.show(self.battery / 100, T.RED if low else T.GREEN)
+        self.battery_text.config(text=f"{self.battery}%", fg=T.RED if low else T.TEXT)
+        self.clean_bar.show(self.progress / 100, T.CYAN)
+        self.clean_text.config(text=f"{self.progress}%")
+        self.mode_row.show(self.mode)
+        self.buttons["START"].config_state(text="RESUME" if self.status == "PAUSED" else "START",
+                                           enabled=self.status != "CLEANING")
+        self.buttons["PAUSE"].config_state(enabled=self.status == "CLEANING")
+        self.buttons["DOCK"].config_state(enabled=self.status not in ("DOCKED", "DOCKING"))
+        self.win.clock.play("robot", self._animate)
 
-    def _bar(self, y, text, percent, color):
-        """A label and a horizontal bar filled to percent (0-100)."""
-        c = self.canvas
-        c.create_text(30, y, text=text, anchor="w", fill="#e2e8f0", font=("Segoe UI", 10, "bold"))
-        c.create_rectangle(140, y-6, 350, y+6, fill="#334155", outline="")
-        c.create_rectangle(140, y-6, 140 + 210 * percent / 100, y+6, fill=color, outline="")
-
-    def _position(self, n):
-        # Zig-zag route across five rows in the room (cells 0 to 99).
-        n = min(n, 99)
-        row, col = divmod(n, 20)
-        return 35 + (col if row % 2 == 0 else 19-col) * 16, 43 + row * 24
+    def _animate(self, dt):
+        """The robot follows the real progress (it never runs ahead of it)."""
+        import math
+        from smart_ui import theme as T
+        from smart_ui.animate import approach
+        from smart_ui.house_map import route_point
+        s = self.stage
+        changing = s.scene.step()
+        x, y = self.spot
+        if self.status in ("DOCKING", "DOCKED"):                # drive straight home
+            left = math.dist(self.spot, self.DOCK)
+            speed = left / max(0.4, self.dock_seconds) if self.status == "DOCKING" else 400
+            step = min(left, speed * dt)
+            if left > 0.5:
+                x += (self.DOCK[0] - x) * step / left
+                y += (self.DOCK[1] - y) * step / left
+                goal = math.degrees(math.atan2(self.DOCK[1] - y, self.DOCK[0] - x)) if left > 3 else self.heading
+            else:
+                (x, y), goal = self.DOCK, 90
+        else:
+            speed = {"QUIET": 0.024, "NORMAL": 0.048, "TURBO": 0.096}[self.mode]
+            real = self.progress / 100
+            self.shown = real if real < self.shown else approach(self.shown, real, speed * dt)
+            px_, py_, goal = route_point(self.ROUTE, self.shown)
+            x, y = approach(x, px_, 420 * dt), approach(y, py_, 420 * dt)
+        turn = (goal - self.heading + 180) % 360 - 180
+        self.heading += max(-270 * dt, min(270 * dt, turn))
+        moved = math.dist(self.spot, (x, y)) > 0.05
+        self.spot = (x, y)
+        s.place_at(self.robot, x, y)
+        s.change(self.robot, f"robot_{round(self.heading / 15) % 24}")
+        if self.status == "DOCKED":
+            self.shown = 0.0
+        self.trail.show(self.shown, T.blend(T.CYAN, "#ffffff", 0.45), strength=0.27)
+        return moved or changing or abs(turn) > 2 or self.status in ("CLEANING", "DOCKING")
 
 
 if __name__ == "__main__":

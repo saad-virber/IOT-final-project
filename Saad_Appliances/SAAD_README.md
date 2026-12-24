@@ -8,7 +8,7 @@ integration report and device documentation are scheduled for December 26.
 - ac_device.py — AC power, target temperature, mode, fan and room temperature
 - vacuum_device.py — cleaning, pausing, docking, battery and progress
 - washer_device.py — wash programs, phases, pause/resume and countdown
-- appliance_ui.py — shared drawing and parameter helpers
+- appliance_ui.py — small parameter helper (the window design is in ../ayoub/smart_ui)
 - test_appliances.py — offline behavior tests
 
 These files use device_base.py and protocol.py from the ayoub/ folder.

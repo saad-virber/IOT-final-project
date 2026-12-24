@@ -33,18 +33,29 @@ How the pieces fit (the same pattern as the chat homework):
                       the queue instead (logic and ACK only, no widgets), so
                       the device still answers. The window redraws after.
 
+The look of the window (colors, buttons, pictures) is in the smart_ui folder.
+
 Extra features: UDP discovery (finds the central app on the LAN by itself),
 auto-reconnect every 2 s, heartbeat PING/PONG, 15 s silence detection.
 """
 
 import argparse
+import os
 import queue
 import socket
+import sys
 import threading
 import time
 
 import protocol as P
 from protocol import DeviceError
+
+# smart_ui (colors, buttons, pictures) is beside this file, or one folder up
+# when this file is the copy in all_devices.
+HERE = os.path.dirname(os.path.abspath(__file__))
+UI_HOME = HERE if os.path.isdir(os.path.join(HERE, "smart_ui")) else os.path.dirname(HERE)
+if UI_HOME not in sys.path:
+    sys.path.append(UI_HOME)
 
 
 # =================================================================
@@ -203,6 +214,7 @@ class DeviceApp:
     DEVICE_ID = "DEVICE"      # must match the catalog (AC, LIGHT, LOCK ...)
     TITLE = "Smart device"
     TICK = 1.0                # seconds between two tick() calls
+    WINDOW = (464, 540)       # size this window needs, in design units
 
     def __init__(self, host=None, port=P.TCP_PORT, headless=False):
         self.inbox = queue.Queue()
@@ -213,12 +225,15 @@ class DeviceApp:
         self._last_sent = None      # last state sent, to detect changes
         self._next_tick = time.time() + self.TICK
         self.root = None
+        self.win = None             # the DeviceWindow (smart_ui)
+        self.window_at = None       # "+X+Y": where start_all.py wants the window
         self._ui_ready = False      # True once the window is built
         self.log_lines = []         # last messages (shown in the window)
         self._logic_lock = threading.RLock()  # one thread at a time runs the logic
         self._ui_thread = None           # the Tk main thread (window mode only)
         self._ui_late = False            # the backup thread worked: redraw later
         self._unshown = []               # log lines not yet in the window
+        self._untold = None              # feedback not yet in the window
         self._last_pump = time.time()    # when the Tk loop last ran
 
     # ---------- to override in each device --------------------------------
@@ -270,8 +285,18 @@ class DeviceApp:
             except DeviceError as e:
                 error = e
                 self.log(f"local {cmd}: {e.code} {e.detail}")
+            self._tell("This window", cmd, params, error)
             self._flush()
         return error
+
+    def _tell(self, who, cmd, params, error):
+        """Show under the controls what the last command did, or why not."""
+        what = f"{cmd} {params}".strip() if cmd != "KEYPAD" else "KEYPAD ****"    # never show a PIN
+        feedback = (f"{who}: {what}" + (f"  {error.code}, {error.detail}" if error else ""), error is None)
+        if self._can_draw():
+            self.win.feedback(*feedback)
+        else:
+            self._untold = feedback
 
     def log(self, text):
         line = f"{time.strftime('%H:%M:%S')}  {text}"
@@ -279,8 +304,7 @@ class DeviceApp:
         if self.headless:
             print(f"[{self.DEVICE_ID}] {line}", flush=True)
         elif self._can_draw():
-            self._log_box.insert("end", line + "\n")
-            self._log_box.see("end")
+            self.win.add_log(line)
         elif self._ui_ready:
             self._unshown.append(line)      # shown when the Tk loop is back
 
@@ -329,11 +353,13 @@ class DeviceApp:
                 self.handle(msg.command, msg.params)
             except DeviceError as e:
                 self.send(P.build("ERR", msg.id, self.DEVICE_ID, e.code, e.detail))
+                self._tell("Central app", msg.command, msg.params, e)
             else:
                 # the ACK carries the full new state (no extra STATE needed)
                 state_text = P.kv_encode(self.state())
                 self.send(P.build("ACK", msg.id, self.DEVICE_ID, "OK", state_text))
                 self._last_sent = state_text
+                self._tell("Central app", msg.command, msg.params, None)
             self._flush()
         # ACK/ERR/EVT from the server need no action in a device
 
@@ -356,9 +382,11 @@ class DeviceApp:
                 return
             self._ui_late = False
             for line in self._unshown[-200:]:
-                self._log_box.insert("end", line + "\n")
+                self.win.add_log(line)
             self._unshown = []
-            self._log_box.see("end")
+            if self._untold:
+                self.win.feedback(*self._untold)
+                self._untold = None
             self._show_status()
             self.refresh_ui()
 
@@ -384,30 +412,29 @@ class DeviceApp:
         else:
             self._run_window()
 
-    def _run_window(self):
+    def _open_window(self):
+        """Create the window (kept apart from the loop, so tests can use it)."""
         import tkinter as tk
-        from tkinter import ttk
+        try:
+            from smart_ui import theme
+            from smart_ui.device_window import DeviceWindow
+        except ImportError as e:
+            raise SystemExit(f"{e}: the smart_ui folder is missing. Keep the project folders "
+                             "together (clone the whole repository).") from None
 
+        theme.sharp_text()
         self.root = tk.Tk()
-        self.root.title(f"{self.TITLE} [{self.DEVICE_ID}]")
-        top = ttk.Frame(self.root, padding=6)
-        top.pack(fill="x")
-        ttk.Label(top, text=self.TITLE, font=("Segoe UI", 14, "bold")).pack(side="left")
-        self._status = tk.Label(top, text="connecting...", fg="white", bg="#9e9e9e", padx=8)
-        self._status.pack(side="right")
-
-        body = ttk.Frame(self.root, padding=6)
-        body.pack(fill="both", expand=True)
-        self.build_ui(body)
-
-        self._log_box = tk.Text(self.root, height=7, font=("Consolas", 9), bg="#111", fg="#9f9")
-        self._log_box.pack(fill="both", padx=6, pady=(0, 6))
+        self.win = DeviceWindow(self.root, self.DEVICE_ID, self.TITLE, self.WINDOW, self.window_at)
+        self.build_ui(self.win.body)
         for line in self.log_lines:
-            self._log_box.insert("end", line + "\n")
+            self.win.add_log(line)
         self._ui_thread = threading.current_thread()
         self._ui_ready = True
         self.refresh_ui()
         self._show_status()
+
+    def _run_window(self):
+        self._open_window()
 
         def loop():                     # the after() polling loop
             self._last_pump = time.time()
@@ -423,10 +450,7 @@ class DeviceApp:
 
     def _show_status(self):
         if self._can_draw():
-            if self.connected:
-                self._status.config(text="ONLINE", bg="#43a047")
-            else:
-                self._status.config(text="OFFLINE (retrying)", bg="#e53935")
+            self.win.show_link(self.connected)
 
     def _quit(self):
         self.conn.stop()
@@ -435,11 +459,8 @@ class DeviceApp:
 
 def _state_row(frame, key):
     """One 'key: value' row for the default UI. Returns the value label."""
-    from tkinter import ttk
-    row = ttk.Frame(frame)
-    row.pack(fill="x")
-    ttk.Label(row, text=f"{key}:", width=14).pack(side="left")
-    value = ttk.Label(row, text="-", font=("Segoe UI", 11, "bold"))
+    from smart_ui import widgets as W
+    value = W.label(W.line(frame, key), "-", 12, bold=True)
     value.pack(side="left")
     return value
 
@@ -450,5 +471,9 @@ def run_device(cls):
     ap.add_argument("--host", help="IP of the central app (default: UDP discovery, then 127.0.0.1)")
     ap.add_argument("--port", type=int, default=P.TCP_PORT)
     ap.add_argument("--headless", action="store_true", help="no window (tests)")
+    ap.add_argument("--at", metavar="X,Y", help="where to put the window on the screen")
     args = ap.parse_args()
-    cls(args.host, args.port, args.headless).run()
+    device = cls(args.host, args.port, args.headless)
+    if args.at:
+        device.window_at = "+{}+{}".format(*args.at.split(","))
+    device.run()

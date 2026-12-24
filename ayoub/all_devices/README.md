@@ -18,4 +18,12 @@ Saad presents the TV, fridge and sprinkler; Ghita the curtain and doorbell.
 
 The other six device programs here are copies of the files in `ayoub/`, `Saad_Appliances/`
 and `Ghita_Devices/`, so no `PYTHONPATH` is needed. After changing a device in
-its original folder, copy the file here again.
+its original folder, copy it here again with one command:
+
+```powershell
+cd ayoub
+python tools\sync_devices.py
+```
+
+The windows use the design in `ayoub/smart_ui`, so keep the whole `ayoub` folder
+on each PC (with `git pull`). Do not copy `all_devices` alone.

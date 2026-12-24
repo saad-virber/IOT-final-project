@@ -17,6 +17,7 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.append(os.path.dirname(HERE))          # smart_ui is in the ayoub folder
 DEVICES = {
     "LOCK": "lock_device.py",
     "AC": "ac_device.py",
@@ -44,11 +45,16 @@ def main():
     if args.headless:
         options.append("--headless")
     procs = []
-    for device in args.only:
-        if device not in args.skip:
-            print("starting:", device, flush=True)
-            procs.append(subprocess.Popen(
-                [sys.executable, os.path.join(HERE, DEVICES[device]), *options], cwd=HERE))
+    wanted = [d for d in args.only if d not in args.skip]
+    places = [None] * len(wanted)
+    if not args.headless:
+        from smart_ui.layout import window_places
+        places = window_places(len(wanted))
+    for device, place in zip(wanted, places):
+        print("starting:", device, flush=True)
+        at = ["--at", "{},{}".format(*place)] if place else []
+        procs.append(subprocess.Popen(
+            [sys.executable, os.path.join(HERE, DEVICES[device]), *options, *at], cwd=HERE))
     try:
         while any(p.poll() is None for p in procs):    # until every window is closed
             time.sleep(0.5)
