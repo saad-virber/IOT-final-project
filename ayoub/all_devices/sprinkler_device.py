@@ -74,10 +74,11 @@ class GardenSprinkler(DeviceApp):
 
     def _animate(self, dt):
         """The head turns, so the two jets reach far, then near, then far."""
+        from smart_ui.motion import JET_FLOW, JET_TURN
         s, on = self.stage, self.remaining > 0
         changing = s.scene.step(0.15)
-        self.angle += 1.5 * dt
-        self.flow = (self.flow + 0.55 * dt) % 1
+        self.angle += JET_TURN * dt
+        self.flow = (self.flow + JET_FLOW * dt) % 1
         reach = 175 * math.cos(self.angle)
         for i, drop in enumerate(self.drops):
             t = (i % self.DROPS + self.flow * self.DROPS) / self.DROPS % 1       # 0 = head, 1 = ground

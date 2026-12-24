@@ -213,8 +213,9 @@ class SmartLock(DeviceApp):
     def _animate(self, dt):
         """The bolt slides to where the real lock is."""
         from smart_ui.animate import approach
+        from smart_ui.motion import BOLT
         goal = 6 if self.locked else 0
-        self.bolt_out = approach(self.bolt_out, goal, 16 * dt)
+        self.bolt_out = approach(self.bolt_out, goal, BOLT * dt)
         self.stage.change(self.bolt, f"bolt_{round(self.bolt_out)}")
         return self.stage.scene.step() or self.bolt_out != goal
 

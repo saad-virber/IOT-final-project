@@ -17,6 +17,7 @@ import tkinter as tk
 
 from . import house_map as H
 from . import images as I
+from . import motion as M
 from . import theme as T
 from .animate import approach
 from .theme import px
@@ -26,7 +27,6 @@ SIZE = {"AC": (112, 24), "TV": (112, 26), "CURTAIN": (24, 178), "PURIFIER": (46,
         "FRIDGE": (56, 56), "WASHER": (54, 54), "LOCK": (68, 22), "DOORBELL": (26, 28), "SPRINKLER": (44, 44)}
 SCREEN = {"1": "#4d8fe0", "2": "#4fbf7d", "3": "#a56bd6", "4": "#ffa455", "5": "#e65aa8", "6": "#4fb8a4",
           "7": "#5f86f0", "8": "#ea8a4e", "9": "#f0a87c"}         # TV light, per channel
-DOCK_SECONDS = 6             # the robot needs 6 s to drive home (vacuum_device.py)
 PLEATS = 9
 
 
@@ -106,7 +106,7 @@ class HouseView(tk.Canvas):
         self.ringing = 0.0                   # seconds the doorbell still rings
         self.words = ("", T.CYAN)
         # positions in the drawing; they follow the real state smoothly
-        self.spot, self.heading, self.share, self.docking = H.PLACES["VACUUM"], 90.0, 0.0, 0.0
+        self.vacuum = M.VacuumMotion()
         self.curtain, self.door, self.turn = 0.0, 0.0, {"fan": 0.0, "drum": 0.0, "jet": 0.0, "air": 0.0}
         self.bind("<Configure>", self._resized)
         self.bind("<Button-1>", self._click)
@@ -145,7 +145,7 @@ class HouseView(tk.Canvas):
         put("tv", *H.PLACES["TV"])
         self.air = [put("dot_cyan", 0, 0, state="hidden") for _ in range(16)]
         put("ac", *H.PLACES["AC"])
-        self.robot = put("robot_0", *self.spot)
+        self.robot = put("robot_0", *self.vacuum.spot)
         self.pleats = [put("pleat", 0, 0) for _ in range(2 * PLEATS)]
         self.leaf = put("door_0", H.DOOR[0] - 8, 433, "nw")
         put("doorbell", *H.PLACES["DOORBELL"])
@@ -167,6 +167,7 @@ class HouseView(tk.Canvas):
             if device != "LIGHT":
                 x, y = H.TAGS.get(device) or self._free_place(device)
                 self.plates[device] = (self.create_image(*self.at(x, y)), self.create_text(*self.at(x, y), font=T.text(10, True)))
+        self.tag_raise(self.robot)           # it drives over the name plates, never hidden
         self.brackets = [self.create_line(0, 0, 0, 0, fill=T.CYAN, width=px(2), state="hidden") for _ in range(4)]
         self.hover_brackets = [self.create_line(0, 0, 0, 0, fill="#8fb6d8", width=1, state="hidden") for _ in range(4)]
         self.banner = (self.create_image(*self.at(450, 534)), self.create_text(*self.at(450, 534), font=T.text(11, True)))
@@ -361,7 +362,7 @@ class HouseView(tk.Canvas):
 
     def event(self, device, name):
         if device == "DOORBELL" and name == "RING":
-            self.ringing = 4.0
+            self.ringing = M.RING_SECONDS
             self.clock.play("house", self._animate)
 
     def _fly(self, dt):
@@ -399,7 +400,7 @@ class HouseView(tk.Canvas):
         s = self._state("AC")
         on = s.get("power") == "ON"
         if on:
-            self.turn["air"] += dt * {"LOW": 0.35, "MID": 0.6, "HIGH": 1.0}.get(s.get("fan"), 0.6)
+            self.turn["air"] += dt * M.AIR.get(s.get("fan"), 0.6)
             name = "dot_amber" if ac_mode(s)[1] == T.AMBER else "dot_cyan"
         for i, dot in enumerate(self.air):
             self._visible(dot, on)
@@ -411,40 +412,18 @@ class HouseView(tk.Canvas):
         return on
 
     def _robot(self, dt):
-        s = self._state("VACUUM")
-        status, dock = s.get("status"), H.PLACES["VACUUM"]
-        before, (x, y) = self.spot, self.spot
-        goal = self.heading
-        if status in ("DOCKING", "DOCKED"):
-            self.docking = max(0.3, self.docking - dt) if status == "DOCKING" else 0.3
-            left = math.dist(self.spot, dock)
-            if left > 0.5:
-                step = min(1.0, dt / self.docking)
-                goal = math.degrees(math.atan2(dock[1] - y, dock[0] - x)) if left > 3 else 90
-                x, y = x + (dock[0] - x) * step, y + (dock[1] - y) * step
-            else:
-                (x, y), goal = dock, 90
-        elif status:
-            self.docking = DOCK_SECONDS
-            real = number(s, "progress") / 100
-            speed = {"QUIET": 0.024, "TURBO": 0.096}.get(s.get("mode"), 0.048)
-            self.share = real if real < self.share or real - self.share > 0.3 else approach(self.share, real, speed * dt)
-            tx, ty, goal = H.route_point(H.VACUUM_ROUTE, self.share)
-            x, y = approach(x, tx, 400 * dt), approach(y, ty, 400 * dt)
-        turn = (goal - self.heading + 180) % 360 - 180
-        self.heading += max(-270 * dt, min(270 * dt, turn))
-        self.spot = (x, y)
-        self.coords(self.robot, *self.at(x, y))
-        self._swap(self.robot, f"robot_{round(self.heading / 15) % 24}")
-        trail = self.share if status in ("CLEANING", "PAUSED", "IDLE", "DOCKING") else 0
-        self.trail.show(trail, "#9fe9f2", strength=0.2)
-        return bool(status) and (status in ("CLEANING", "DOCKING") or math.dist(before, self.spot) > 0.05 or abs(turn) > 2)
+        s, robot = self._state("VACUUM"), self.vacuum
+        moving = robot.step(dt, s["status"], number(s, "progress"), s.get("mode")) if s.get("status") else False
+        self.coords(self.robot, *self.at(*robot.spot))
+        self._swap(self.robot, robot.picture)
+        self.trail.show(robot.share, "#9fe9f2", strength=0.2)
+        return moving
 
     def _drum(self, dt):
         s = self._state("WASHER")
         on = s.get("status") == "RUNNING"
         if on:
-            self.turn["drum"] += dt * {"FILL": 25, "WASH": 110, "RINSE": 80, "SPIN": 460}.get(s.get("phase"), 60)
+            self.turn["drum"] += dt * M.DRUM.get(s.get("phase"), 60)
             self._swap(self.drum, f"drum_{int(self.turn['drum'] / 15) % 24}")
         return on
 
@@ -452,13 +431,13 @@ class HouseView(tk.Canvas):
         s = self._state("PURIFIER")
         level = number(s, "level") if s.get("power") == "ON" else 0
         if level:
-            self.turn["fan"] += dt * level * 0.45
+            self.turn["fan"] += dt * level * M.FAN
             self._swap(self.purifier, f"purifier_{int(self.turn['fan'] * 42) % 6}")
         return level > 0
 
     def _curtain(self, dt):
         goal = number(self._state("CURTAIN"), "position", self.curtain)
-        self.curtain = approach(self.curtain, goal, 40 * dt)
+        self.curtain = approach(self.curtain, goal, M.CURTAIN * dt)
         y1, y2 = H.GLASS
         gap = 2.4 + ((y2 - y1) / 2 / PLEATS - 2.4) * self.curtain / 100
         for i in range(PLEATS):
@@ -468,7 +447,7 @@ class HouseView(tk.Canvas):
 
     def _door(self, dt):
         goal = 7 if self._state("LOCK").get("state") == "UNLOCKED" else 0
-        self.door = approach(self.door, goal, 16 * dt)
+        self.door = approach(self.door, goal, M.BOLT * dt)
         self._swap(self.leaf, f"door_{round(self.door)}")
         return self.door != goal
 
@@ -480,8 +459,8 @@ class HouseView(tk.Canvas):
         for i, drop in enumerate(self.drops):
             self._visible(drop, on)
             if on:
-                t = (self.turn["jet"] * 0.8 + (i // 3) / 8) % 1                      # 3 turning jets of 8 drops
-                a = self.turn["jet"] * 0.9 + i % 3 * 2.094 - t * 0.55
+                t = (self.turn["jet"] * M.JET_FLOW + (i // 2) / 12) % 1              # 2 turning jets of 12 drops
+                a = self.turn["jet"] * M.JET_TURN + i % 2 * math.pi - t * 0.55
                 self.coords(drop, *self.at(cx + H.SPRAY * t * math.cos(a), cy + H.SPRAY * t * math.sin(a)))
         return on
 
@@ -491,7 +470,7 @@ class HouseView(tk.Canvas):
         for i, wave in enumerate(self.waves):
             self._visible(wave, self.ringing > 0)
             if self.ringing > 0:
-                t = (self.ringing * -0.9 + i / 3) % 1
+                t = (self.ringing * -M.RING_WAVES + i / 3) % 1
                 r = 8 + 26 * t
                 self.coords(wave, *self.at(cx - r, cy - r), *self.at(cx + r, cy + r))
                 self.itemconfigure(wave, outline=T.blend(T.AMBER, "#1a2540", t))

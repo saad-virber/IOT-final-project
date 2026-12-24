@@ -75,21 +75,22 @@ class RobotVacuum(DeviceApp):
             self.battery = min(100, self.battery + 2)
 
     # ------------------------------------------------------------ window --
-    # The route on the drawing: from the dock, then six rows across the room.
-    ROUTE = [(40, 34)] + [(x, y) for i, y in enumerate((58, 90, 122, 154, 186, 218))
-                          for x in ((40, 400) if i % 2 == 0 else (400, 40))]
-    DOCK = (40, 34)
+    # The drawing is the living room of the house plan, bigger. The route and the
+    # movement are in smart_ui/motion.py: the central app uses the same ones.
+    WINDOW = (464, 600)
+    ROOM_X, ROOM_Y, ZOOM = 264, 30, 440 / 370       # corner of the room on the plan; plan -> drawing
 
     def build_ui(self, frame):
         from smart_ui import widgets as W
         from smart_ui.device_window import Stage
         from smart_ui.images import Reveal
-        s = self.stage = Stage(frame, "vacuum")
+        from smart_ui.motion import VacuumMotion
+        s = self.stage = Stage(frame, "vacuum", h=330)
         s.pack()
         self.trail = Reveal(s, "vac_trail", 0, 0, "nw")
-        self.robot = s.sprite("robot_0", *self.DOCK)
-        self.spot, self.heading, self.shown = self.DOCK, 90.0, 0.0
-        self.chip = s.chip(222, 8, "n")
+        self.robot = s.sprite("robot_0", 0, 0)
+        self.motion = VacuumMotion()
+        self.chip = s.chip(432, 8, "ne")
 
         row = W.line(frame, "Battery")
         self.battery_text = W.label(row, "", 11, bold=True, width=5, anchor="e")
@@ -133,40 +134,16 @@ class RobotVacuum(DeviceApp):
         self.win.clock.play("robot", self._animate)
 
     def _animate(self, dt):
-        """The robot follows the real progress (it never runs ahead of it)."""
-        import math
+        """The robot follows the reported progress, exactly like in the central app."""
         from smart_ui import theme as T
-        from smart_ui.animate import approach
-        from smart_ui.house_map import route_point
-        s = self.stage
+        s, robot = self.stage, self.motion
         changing = s.scene.step()
-        x, y = self.spot
-        if self.status in ("DOCKING", "DOCKED"):                # drive straight home
-            left = math.dist(self.spot, self.DOCK)
-            speed = left / max(0.4, self.dock_seconds) if self.status == "DOCKING" else 400
-            step = min(left, speed * dt)
-            if left > 0.5:
-                x += (self.DOCK[0] - x) * step / left
-                y += (self.DOCK[1] - y) * step / left
-                goal = math.degrees(math.atan2(self.DOCK[1] - y, self.DOCK[0] - x)) if left > 3 else self.heading
-            else:
-                (x, y), goal = self.DOCK, 90
-        else:
-            speed = {"QUIET": 0.024, "NORMAL": 0.048, "TURBO": 0.096}[self.mode]
-            real = self.progress / 100
-            self.shown = real if real < self.shown else approach(self.shown, real, speed * dt)
-            px_, py_, goal = route_point(self.ROUTE, self.shown)
-            x, y = approach(x, px_, 420 * dt), approach(y, py_, 420 * dt)
-        turn = (goal - self.heading + 180) % 360 - 180
-        self.heading += max(-270 * dt, min(270 * dt, turn))
-        moved = math.dist(self.spot, (x, y)) > 0.05
-        self.spot = (x, y)
-        s.place_at(self.robot, x, y)
-        s.change(self.robot, f"robot_{round(self.heading / 15) % 24}")
-        if self.status == "DOCKED":
-            self.shown = 0.0
-        self.trail.show(self.shown, T.blend(T.CYAN, "#ffffff", 0.45), strength=0.27)
-        return moved or changing or abs(turn) > 2 or self.status in ("CLEANING", "DOCKING")
+        moving = robot.step(dt, self.status, self.progress, self.mode)
+        x, y = robot.spot
+        s.place_at(self.robot, (x - self.ROOM_X) * self.ZOOM, (y - self.ROOM_Y) * self.ZOOM)
+        s.change(self.robot, robot.picture)
+        self.trail.show(robot.share, T.blend(T.CYAN, "#ffffff", 0.45), strength=0.27)
+        return moving or changing
 
 
 if __name__ == "__main__":

@@ -32,6 +32,7 @@ Status is always written in words or with an icon, never only with a colour.
 | `images.py` | Loads the pictures and changes their light |
 | `animate.py` | One timer per window; it stops when nothing moves |
 | `device_window.py` | The common frame of the eleven device windows |
+| `motion.py` | How things move: used by the device windows and by the house, so both show the same movement |
 | `house_map.py`, `house.py` | Measurements of the plan, and drawing it from the device states |
 | `panels.py` | The four tabs of the central app |
 | `layout.py` | Where to put the device windows on the screen |
@@ -42,6 +43,13 @@ Status is always written in words or with an icon, never only with a colour.
 colour table (palette). When a lamp changes, the program recalculates only the
 colour table: base colour + light of the lamp x brightness. It does not touch
 the pixels, so it takes about 20 ms for the whole house on the test machine.
+
+**The same movement in two windows.** The vacuum reports only its status, its mode
+and its progress (0 to 100 %). The device window and the central app both give
+these to the same class, `VacuumMotion`: progress 40 % means the point at 40 % of
+the route in `house_map.py`. So the robot is at the same place in both windows,
+also on two laptops, without sending a position over the network. The other
+devices share their speeds in the same file.
 
 **Threads.** As before: the network threads never touch a window. They put
 messages in a `queue.Queue`, and the window reads it with `after()`.
@@ -78,14 +86,17 @@ our files together; the code is the same as with `python run_all.py`.
 
 ## Checks done (Dec 24, 2026, one machine: Linux with Python 3.12, and Windows with Python 3.14)
 
-- Automatic tests: 64 in `ayoub/tests` (50 old, 14 new), 8 for Saad, 6 for Ghita: all pass.
+- Automatic tests: 65 in `ayoub/tests` (50 old, 15 new), 8 for Saad, 6 for Ghita: all pass.
 - Eleven real windows with the central app: 11 of 11 online, on both systems.
-- The checks below, and the 2 newest tests, were run on Linux only.
+- Exports, screen sizes and the Smoke! rule were checked on Linux only.
 - HOME, LEAVE_HOME, MOVIE and GOOD_NIGHT run; GOOD_NIGHT stops when the lock is offline.
 - Wrong commands show E_RANGE, E_UNKNOWN_DEVICE, E_FORMAT, E_AUTH.
-- Doorbell and welcome-light rules fire. CSV and XML exports open.
+- All six rules fire (Bad air with the Smoke! button). CSV and XML exports open.
 - Central app stopped and started again: all devices came back by themselves.
 - Central window at 1280x720, 1366x700, 1536x820 and 1920x1010, and scales 100, 125, 150 %.
+- `python tools/check_all.py`: opens the eleven windows and tries every command with
+  its smallest and biggest values, wrong values, five rules, the ten scenarios and a
+  restart of the central app: 0 failures.
 
 ## Limits
 

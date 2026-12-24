@@ -86,9 +86,10 @@ class SmartCurtain(DeviceApp):
 
     def _animate(self, dt):
         from smart_ui.animate import approach
+        from smart_ui.motion import CURTAIN
         if self.drawn == self.position:
             return False
-        self.drawn = approach(self.drawn, self.position, 40 * dt)
+        self.drawn = approach(self.drawn, self.position, CURTAIN * dt)
         self._draw_curtain()
         return True
 

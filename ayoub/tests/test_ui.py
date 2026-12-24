@@ -8,6 +8,7 @@ computer without them they are skipped. No central app is needed.
 
 import importlib
 import json
+import math
 import os
 import sys
 import unittest
@@ -190,6 +191,35 @@ class NoScreenNeeded(unittest.TestCase):
         self.assertEqual(best_ip("172.18.0.1", ["172.18.0.1", "10.118.104.39"]), "10.118.104.39")
         self.assertEqual(best_ip("192.168.1.20", ["10.0.0.5"]), "192.168.1.20")
         self.assertEqual(best_ip("172.20.3.4", ["172.20.3.4"]), "172.20.3.4")   # a real 172 Wi-Fi
+
+    def test_vacuum_moves_the_same_in_both_windows(self):
+        """The device window and the central app: other speed of drawing, a
+        network delay, but the robot must be at the same place."""
+        import random
+        from smart_ui.motion import VacuumMotion
+        for seed in range(12):
+            rnd = random.Random(seed)
+            dev = importlib.import_module("vacuum_device").RobotVacuum(headless=True)
+            dev.emit = lambda *a: None
+            near, far, sent = VacuumMotion(), VacuumMotion(), []
+            worst = apart = 0.0
+            for ms in range(0, 90000, 10):
+                if ms % 1000 == 0:
+                    dev.tick()
+                if ms % 7000 == 500:
+                    try:
+                        dev.handle(*rnd.choice((("START", ""), ("START", ""), ("PAUSE", ""), ("STOP", ""), ("DOCK", ""), ("SET_MODE", "TURBO"))))
+                    except P.DeviceError:
+                        pass
+                sent.append((dev.status, dev.progress, dev.mode))
+                if ms % 50 == 0:
+                    near.step(0.05, *sent[-1])
+                if ms % 70 == 0:
+                    far.step(0.07, *sent[max(0, len(sent) - 5)])          # 40 ms later
+                    d = math.dist(near.spot, far.spot)
+                    apart = apart + 0.07 if d > 25 else 0.0
+                    worst = max(worst, apart)
+            self.assertLess(worst, 0.35, f"seed {seed}: the two robots were apart for {worst:.2f} s")
 
     def test_exe_name_chooses_the_program(self):
         import dar_app

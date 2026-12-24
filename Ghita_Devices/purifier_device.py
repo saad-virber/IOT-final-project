@@ -107,9 +107,10 @@ class AirPurifier(DeviceApp):
     def _animate(self, dt):
         """The fan turns with its real level and pulls the dust in."""
         import math
+        from smart_ui.motion import FAN
         s = self.stage
         changing = s.scene.step()
-        self.angle += dt * self.level * 0.45                    # turns per second
+        self.angle += dt * self.level * FAN                    # turns per second
         s.change(self.fan, f"fan_{int(self.angle * 42) % 6}")
         visible = round(max(0, self.pm25 - 10) / 170 * len(self.dust))
         for i, dot in enumerate(self.dust):

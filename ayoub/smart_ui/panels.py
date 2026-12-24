@@ -221,7 +221,7 @@ class ControlPanel(tk.Frame):
             text, color = summary(self.device, state)
             self.headline.config(text=text[:1].upper() + text[1:], fg=T.blend(color, "#ffffff", 0.35))
         else:
-            self.headline.config(text="Waiting for its state" if on else "Not connected: commands will be refused", fg=T.FAINT)
+            self.headline.config(text="Waiting for its state" if on else "Not connected", fg=T.FAINT)
         self._show_facts(state)
         for update in self.watch:
             update(state)

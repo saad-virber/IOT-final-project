@@ -114,9 +114,10 @@ class AirConditioner(DeviceApp):
 
     def _animate(self, dt):
         """Air leaves the slot and spreads. Faster fan = faster air."""
+        from smart_ui.motion import AIR
         s, on = self.stage, self.power == "ON"
         changing = s.scene.step()
-        self.air_time += dt * {"LOW": 0.35, "MID": 0.6, "HIGH": 1.0}[self.fan]
+        self.air_time += dt * AIR[self.fan]
         for i, dot in enumerate(self.air):
             t = (self.air_time + i * 0.377) % 1.0
             lane = (i * i * 0.618) % 1.0 - 0.5                      # -0.5 left ... 0.5 right

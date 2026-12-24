@@ -10,7 +10,7 @@ MAPS      gauges, trail and water level: revealed little by little.
 import math
 import random
 
-from smart_ui.bake.art_house import DEFS, plant, rect, star
+from smart_ui.bake.art_house import DEFS, house_albedo, plant, rect, star
 from smart_ui import house_map as H
 
 W, HGT = 440, 260          # every device picture uses this sheet
@@ -62,21 +62,17 @@ def ac(on):
     return "".join(o)
 
 
-VAC_ROUTE = [(40, 34)] + [p for i, y in enumerate((58, 90, 122, 154, 186, 218))
-                          for p in ((((40, y), (400, y)) if i % 2 == 0 else ((400, y), (40, y))))]
+ROOM_ZOOM, VAC_H = 440 / 370, 330       # the living room of the house plan, bigger
 
 
 def vacuum(on):
-    o = [f'<g transform="translate(-264 -30)">{rect(264, 30, 704, 290, "url(#herring)")}</g>', rect(0, 0, W, HGT, "#0b1428", 0, 'opacity=".5"')]
-    o.append('<g filter="url(#sh2)">' + rect(128, 74, 312, 202, "#1f3a5c", 3) + rect(133, 79, 307, 197, "none", 2, 'stroke="#b8935a" stroke-width="1.3"') + "</g>")
-    for x in (168, 220, 272):
-        for y in (110, 166):
-            o.append(star(x, y, 20, "#6d3442") + star(x, y, 13.5, "#a89f8b") + star(x, y, 8, "#256a72"))
-    o.append(rect(0, 0, W, HGT, "none", 0, 'stroke="#000" stroke-width="20" opacity=".4" filter="url(#blur8)"'))
-    o.append('<g filter="url(#sh2)">' + rect(22, 6, 58, 18, "#2a3852", 4) + rect(29, 15, 51, 19, "#8fa3bd", 1) + "</g>")
-    o.append(plant(422, 24, 24, 3))
+    """The real living room of the plan, so the robot drives in the same place."""
+    plan = house_albedo().split(">", 1)[1]                  # without its own <svg ...>
+    x1, y1, x2, _ = H.ROOMS["LIVING"]
+    o = [f'<svg width="{W}" height="{VAC_H}" viewBox="{x1} {y1} {x2 - x1} {VAC_H / ROOM_ZOOM:.3f}">{plan}', rect(0, 0, W, VAC_H, "#0b1428", 0, 'opacity=".5"')]
     if "dock" in on:
-        o.append('<circle cx="40" cy="26" r="38" fill="url(#halo)" opacity=".7"/>' + rect(33, 9, 47, 12, "#fff", 1))
+        x, y = [(p - q) * ROOM_ZOOM for p, q in zip(H.PLACES["VACUUM"], (x1, y1))]
+        o.append(f'<circle cx="{x}" cy="{y - 8}" r="38" fill="url(#halo)" opacity=".7"/>' + rect(x - 8, 10, x + 8, 13, "#fff", 1))
     return "".join(o)
 
 
@@ -240,7 +236,7 @@ def sprinkler(on):
 
 # device id: (width, height, draw function, the lamps of the scene)
 SCENES = {
-    "ac": (W, HGT, ac, ["air"]), "vacuum": (W, HGT, vacuum, ["dock"]), "washer": (W, HGT, washer, ["drum"]),
+    "ac": (W, HGT, ac, ["air"]), "vacuum": (W, VAC_H, vacuum, ["dock"]), "washer": (W, HGT, washer, ["drum"]),
     "lock": (206, 330, lock, ["ring"]), "tv": (W, HGT, tv, ["glow"]), "curtain": (W, HGT, curtain, ["day"]),
     "purifier": (W, HGT, purifier, ["ring"]), "fridge": (W, HGT, fridge, ["inside"]),
     "doorbell": (W, HGT, doorbell, ["ring"]), "sprinkler": (W, HGT, sprinkler, ["wet"]),
@@ -422,7 +418,7 @@ CYAN, AMBER, GREEN, RED, VIOLET, TEXT = "#4fe0ea", "#ffb454", "#4fd6a0", "#ff6b7
 
 UI_SPRITES = {}
 for _k in range(24):
-    UI_SPRITES[f"robot_{_k}"] = (48, 48, f'<g transform="rotate({_k * 15} 24 24)">{robot(48)}</g>')
+    UI_SPRITES[f"robot_{_k}"] = (36, 36, f'<g transform="rotate({_k * 15} 18 18)">{robot(36)}</g>')
 for _k in range(6):
     UI_SPRITES[f"fan_{_k}"] = (122, 122, fan(122, _k * 360 / 7 / 6))
     UI_SPRITES[f"fridgedoor_{_k}"] = (W, HGT, fridge_door(_k))
@@ -591,7 +587,7 @@ def water_map(size):
 
 
 UI_MAPS = {
-    "vac_trail": trail_map(W, HGT, VAC_ROUTE, 26), "water": water_map(122),
+    "vac_trail": trail_map(W, VAC_H, [((x - 264) * ROOM_ZOOM, (y - 30) * ROOM_ZOOM) for x, y in H.VACUUM_ROUTE], 23 * ROOM_ZOOM), "water": water_map(122),
     "gauge": arc_map(150, 150, 75, 75, 64, 9, 135, 270), "gauge_small": arc_map(76, 76, 38, 38, 32, 6, 135, 270),
 }
 MINI_MAPS = {"trail": trail_map(900, 560, H.VACUUM_ROUTE, 23)}

@@ -107,11 +107,12 @@ class DoorbellCamera(DeviceApp):
     def _animate(self, dt):
         """Rings run out of the button while the bell rings."""
         from smart_ui import theme as T
+        from smart_ui.motion import RING_WAVES
         s, ringing = self.stage, self.visitor > 5
         changing = s.scene.step()
         self.wave_time += dt
         for i, wave in enumerate(self.waves):
-            t = (self.wave_time * 0.9 + i / 3) % 1
+            t = (self.wave_time * RING_WAVES + i / 3) % 1
             r = 30 + 34 * t
             s.coords(wave, T.px(370 - r), T.px(162 - r), T.px(370 + r), T.px(162 + r))
             s.itemconfigure(wave, state="normal" if ringing else "hidden", outline=T.blend(T.AMBER, "#1a2743", t))

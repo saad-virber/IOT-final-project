@@ -145,10 +145,11 @@ class WashingMachine(DeviceApp):
     def _animate(self, dt):
         from smart_ui import theme as T
         from smart_ui.animate import approach
+        from smart_ui.motion import DRUM
         s, running = self.stage, self.status == "RUNNING"
         changing = s.scene.step()
         if running:
-            self.angle += dt * {"FILL": 25, "WASH": 110, "RINSE": 80, "SPIN": 700}[self.phase]
+            self.angle += dt * DRUM[self.phase]
         if running and self.phase == "SPIN":
             s.change(self.drum, f"spin_{int(self.angle / 30) % 12}")
         else:

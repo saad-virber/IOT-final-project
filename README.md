@@ -60,6 +60,9 @@ The device finds the central app by itself. If it does not, add
 
 ## Run the tests
 
+The big test opens the eleven windows and tries everything (about one minute, close
+the other programs first): `python tools/check_all.py` in `ayoub/`.
+
 The window tests (`tests/test_ui.py`) open small windows for a few seconds.
 
 ```powershell
