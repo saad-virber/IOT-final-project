@@ -23,13 +23,13 @@ DEVICES = {
     "AC": "ac_device.py",
     "VACUUM": "vacuum_device.py",
     "WASHER": "washer_device.py",
-    "LIGHT": "light_device.py",
     "PURIFIER": "purifier_device.py",
     "TV": "tv_device.py",
     "FRIDGE": "fridge_device.py",
     "SPRINKLER": "sprinkler_device.py",
     "CURTAIN": "curtain_device.py",
     "DOORBELL": "doorbell_device.py",
+    "LIGHT": "light_device.py",   # last: the widest window, with free space beside it
 }
 
 

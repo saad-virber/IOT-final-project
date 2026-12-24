@@ -19,7 +19,6 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEAM = {   # device id: the real program with a window
-    "LIGHT": os.path.join(HERE, "..", "Ghita_Devices", "light_device.py"),
     "PURIFIER": os.path.join(HERE, "..", "Ghita_Devices", "purifier_device.py"),
     "AC": os.path.join(HERE, "..", "Saad_Appliances", "ac_device.py"),
     "VACUUM": os.path.join(HERE, "..", "Saad_Appliances", "vacuum_device.py"),
@@ -29,6 +28,7 @@ TEAM = {   # device id: the real program with a window
     "FRIDGE": os.path.join(HERE, "all_devices", "fridge_device.py"),
     "DOORBELL": os.path.join(HERE, "all_devices", "doorbell_device.py"),
     "SPRINKLER": os.path.join(HERE, "all_devices", "sprinkler_device.py"),
+    "LIGHT": os.path.join(HERE, "..", "Ghita_Devices", "light_device.py"),   # last: the widest window, with free space beside it
 }
 
 
