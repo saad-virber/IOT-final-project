@@ -1,0 +1,29 @@
+; Engine configuration file.
+; Smart Home 3D walkthrough - IoT final project (Godot 4.8)
+
+config_version=5
+
+[application]
+
+config/name="Smart Home 3D"
+config/description="First-person walkthrough of the smart home. Talks to the Python central app over TCP using protocol v1."
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+
+[autoload]
+
+IoT="*res://scripts/net/iot_client.gd"
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+
+[physics]
+
+common/physics_jitter_fix=0.0
+
+[rendering]
+
+anti_aliasing/quality/msaa_3d=2
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3

@@ -1,0 +1,684 @@
+{
+ "protocol": "v1.1",
+ "note": "One entry per device. Godot, the mock server and the Tkinter remote all read this file. Several params are joined with ',' (SET_BRIGHTNESS:LIVING,70).",
+ "devices": [
+  {
+   "id": "AC",
+   "name": "Air conditioner",
+   "room": "LIVING",
+   "version": "v1",
+   "color": "#4fc3f7",
+   "commands": [
+    {
+     "cmd": "ON",
+     "label": "Turn on"
+    },
+    {
+     "cmd": "OFF",
+     "label": "Turn off"
+    },
+    {
+     "cmd": "SET_TEMP",
+     "label": "Temperature",
+     "params": [
+      {
+       "name": "temp",
+       "type": "int",
+       "min": 16,
+       "max": 30,
+       "default": 24,
+       "unit": "°C"
+      }
+     ]
+    },
+    {
+     "cmd": "SET_MODE",
+     "label": "Mode",
+     "params": [
+      {
+       "name": "mode",
+       "type": "choice",
+       "options": [
+        "COOL",
+        "HEAT",
+        "FAN",
+        "AUTO"
+       ],
+       "default": "COOL"
+      }
+     ]
+    },
+    {
+     "cmd": "SET_FAN",
+     "label": "Fan",
+     "params": [
+      {
+       "name": "fan",
+       "type": "choice",
+       "options": [
+        "LOW",
+        "MID",
+        "HIGH"
+       ],
+       "default": "MID"
+      }
+     ]
+    },
+    {
+     "cmd": "STATUS",
+     "label": "Status"
+    }
+   ],
+   "state": [
+    "power",
+    "temp",
+    "room",
+    "mode",
+    "fan"
+   ],
+   "events": [
+    "TEMP"
+   ]
+  },
+  {
+   "id": "LIGHT",
+   "name": "Lights",
+   "room": "ALL",
+   "version": "v1",
+   "color": "#ffd54f",
+   "commands": [
+    {
+     "cmd": "ON",
+     "label": "Room on",
+     "params": [
+      {
+       "name": "room",
+       "type": "choice",
+       "options": [
+        "LIVING",
+        "KITCHEN",
+        "BEDROOM",
+        "HALL"
+       ],
+       "default": "LIVING"
+      }
+     ]
+    },
+    {
+     "cmd": "OFF",
+     "label": "Room off",
+     "params": [
+      {
+       "name": "room",
+       "type": "choice",
+       "options": [
+        "LIVING",
+        "KITCHEN",
+        "BEDROOM",
+        "HALL"
+       ],
+       "default": "LIVING"
+      }
+     ]
+    },
+    {
+     "cmd": "ON_ALL",
+     "label": "All on"
+    },
+    {
+     "cmd": "OFF_ALL",
+     "label": "All off"
+    },
+    {
+     "cmd": "SET_BRIGHTNESS",
+     "label": "Brightness",
+     "params": [
+      {
+       "name": "room",
+       "type": "choice",
+       "options": [
+        "LIVING",
+        "KITCHEN",
+        "BEDROOM",
+        "HALL"
+       ],
+       "default": "LIVING"
+      },
+      {
+       "name": "brightness",
+       "type": "int",
+       "min": 0,
+       "max": 100,
+       "default": 80,
+       "unit": "%"
+      }
+     ]
+    },
+    {
+     "cmd": "SET_COLOR",
+     "label": "Color",
+     "params": [
+      {
+       "name": "room",
+       "type": "choice",
+       "options": [
+        "LIVING",
+        "KITCHEN",
+        "BEDROOM",
+        "HALL"
+       ],
+       "default": "LIVING"
+      },
+      {
+       "name": "color",
+       "type": "choice",
+       "options": [
+        "WARM",
+        "COOL",
+        "RED",
+        "BLUE"
+       ],
+       "default": "WARM"
+      }
+     ]
+    },
+    {
+     "cmd": "STATUS",
+     "label": "Status"
+    }
+   ],
+   "state": [
+    "living",
+    "kitchen",
+    "bedroom",
+    "hall"
+   ],
+   "events": []
+  },
+  {
+   "id": "PURIFIER",
+   "name": "Air purifier",
+   "room": "LIVING",
+   "version": "v1",
+   "color": "#81c784",
+   "commands": [
+    {
+     "cmd": "ON",
+     "label": "Turn on"
+    },
+    {
+     "cmd": "OFF",
+     "label": "Turn off"
+    },
+    {
+     "cmd": "SET_SPEED",
+     "label": "Speed",
+     "params": [
+      {
+       "name": "speed",
+       "type": "choice",
+       "options": [
+        "1",
+        "2",
+        "3",
+        "AUTO"
+       ],
+       "default": "AUTO"
+      }
+     ]
+    },
+    {
+     "cmd": "STATUS",
+     "label": "Status"
+    }
+   ],
+   "state": [
+    "power",
+    "speed",
+    "level",
+    "pm25"
+   ],
+   "events": [
+    "AQI"
+   ]
+  },
+  {
+   "id": "VACUUM",
+   "name": "Robot vacuum",
+   "room": "LIVING",
+   "version": "v1",
+   "color": "#90a4ae",
+   "commands": [
+    {
+     "cmd": "START",
+     "label": "Start"
+    },
+    {
+     "cmd": "PAUSE",
+     "label": "Pause"
+    },
+    {
+     "cmd": "STOP",
+     "label": "Stop"
+    },
+    {
+     "cmd": "DOCK",
+     "label": "Go to dock"
+    },
+    {
+     "cmd": "SET_MODE",
+     "label": "Mode",
+     "params": [
+      {
+       "name": "mode",
+       "type": "choice",
+       "options": [
+        "QUIET",
+        "NORMAL",
+        "TURBO"
+       ],
+       "default": "NORMAL"
+      }
+     ]
+    },
+    {
+     "cmd": "STATUS",
+     "label": "Status"
+    }
+   ],
+   "state": [
+    "status",
+    "battery",
+    "progress",
+    "mode"
+   ],
+   "events": [
+    "DONE",
+    "BATTERY_LOW",
+    "DOCKED"
+   ]
+  },
+  {
+   "id": "WASHER",
+   "name": "Washing machine",
+   "room": "KITCHEN",
+   "version": "v1",
+   "color": "#64b5f6",
+   "commands": [
+    {
+     "cmd": "START",
+     "label": "Start program",
+     "params": [
+      {
+       "name": "program",
+       "type": "choice",
+       "options": [
+        "COTTON",
+        "QUICK",
+        "WOOL"
+       ],
+       "default": "QUICK"
+      }
+     ]
+    },
+    {
+     "cmd": "PAUSE",
+     "label": "Pause"
+    },
+    {
+     "cmd": "RESUME",
+     "label": "Resume"
+    },
+    {
+     "cmd": "STOP",
+     "label": "Stop"
+    },
+    {
+     "cmd": "STATUS",
+     "label": "Status"
+    }
+   ],
+   "state": [
+    "status",
+    "program",
+    "phase",
+    "remaining"
+   ],
+   "events": [
+    "PHASE",
+    "DONE"
+   ]
+  },
+  {
+   "id": "LOCK",
+   "name": "Door lock",
+   "room": "HALL",
+   "version": "v1",
+   "color": "#e57373",
+   "commands": [
+    {
+     "cmd": "UNLOCK",
+     "label": "Unlock"
+    },
+    {
+     "cmd": "LOCK",
+     "label": "Lock"
+    },
+    {
+     "cmd": "SET_AUTO_LOCK",
+     "label": "Auto-lock",
+     "params": [
+      {
+       "name": "seconds",
+       "type": "int",
+       "min": 5,
+       "max": 300,
+       "default": 30,
+       "unit": "s"
+      }
+     ]
+    },
+    {
+     "cmd": "KEYPAD",
+     "label": "Keypad PIN",
+     "params": [
+      {
+       "name": "pin",
+       "type": "int",
+       "min": 0,
+       "max": 9999,
+       "default": 1234,
+       "unit": ""
+      }
+     ]
+    },
+    {
+     "cmd": "STATUS",
+     "label": "Status"
+    }
+   ],
+   "state": [
+    "state",
+    "auto_lock",
+    "keypad",
+    "wrong"
+   ],
+   "events": [
+    "UNLOCKED",
+    "LOCKED",
+    "WRONG_PIN",
+    "ALARM"
+   ]
+  },
+  {
+   "id": "TV",
+   "name": "Smart TV",
+   "room": "LIVING",
+   "version": "v1.1",
+   "color": "#ba68c8",
+   "commands": [
+    {
+     "cmd": "ON",
+     "label": "Turn on"
+    },
+    {
+     "cmd": "OFF",
+     "label": "Turn off"
+    },
+    {
+     "cmd": "SET_CHANNEL",
+     "label": "Channel",
+     "params": [
+      {
+       "name": "channel",
+       "type": "int",
+       "min": 1,
+       "max": 9,
+       "default": 1,
+       "unit": ""
+      }
+     ]
+    },
+    {
+     "cmd": "SET_VOLUME",
+     "label": "Volume",
+     "params": [
+      {
+       "name": "volume",
+       "type": "int",
+       "min": 0,
+       "max": 100,
+       "default": 20,
+       "unit": "%"
+      }
+     ]
+    },
+    {
+     "cmd": "SET_INPUT",
+     "label": "Input",
+     "params": [
+      {
+       "name": "input",
+       "type": "choice",
+       "options": [
+        "TV",
+        "CAMERA"
+       ],
+       "default": "TV"
+      }
+     ]
+    },
+    {
+     "cmd": "STATUS",
+     "label": "Status"
+    }
+   ],
+   "state": [
+    "power",
+    "channel",
+    "volume",
+    "input"
+   ],
+   "events": []
+  },
+  {
+   "id": "CURTAIN",
+   "name": "Curtains",
+   "room": "LIVING",
+   "version": "v1.1",
+   "color": "#a1887f",
+   "commands": [
+    {
+     "cmd": "OPEN",
+     "label": "Open"
+    },
+    {
+     "cmd": "CLOSE",
+     "label": "Close"
+    },
+    {
+     "cmd": "SET_POSITION",
+     "label": "Position",
+     "params": [
+      {
+       "name": "position",
+       "type": "int",
+       "min": 0,
+       "max": 100,
+       "default": 50,
+       "unit": "% closed"
+      }
+     ]
+    },
+    {
+     "cmd": "STATUS",
+     "label": "Status"
+    }
+   ],
+   "state": [
+    "position",
+    "moving"
+   ],
+   "events": [
+    "MOVED"
+   ]
+  },
+  {
+   "id": "FRIDGE",
+   "name": "Smart fridge",
+   "room": "KITCHEN",
+   "version": "v1.1",
+   "color": "#4dd0e1",
+   "commands": [
+    {
+     "cmd": "SET_TEMP",
+     "label": "Temperature",
+     "params": [
+      {
+       "name": "temp",
+       "type": "int",
+       "min": 1,
+       "max": 8,
+       "default": 4,
+       "unit": "°C"
+      }
+     ]
+    },
+    {
+     "cmd": "SET_MODE",
+     "label": "Mode",
+     "params": [
+      {
+       "name": "mode",
+       "type": "choice",
+       "options": [
+        "NORMAL",
+        "ECO",
+        "FAST_COOL"
+       ],
+       "default": "NORMAL"
+      }
+     ]
+    },
+    {
+     "cmd": "OPEN_DOOR",
+     "label": "Open door"
+    },
+    {
+     "cmd": "CLOSE_DOOR",
+     "label": "Close door"
+    },
+    {
+     "cmd": "STATUS",
+     "label": "Status"
+    }
+   ],
+   "state": [
+    "temp",
+    "inside",
+    "mode",
+    "door"
+   ],
+   "events": [
+    "DOOR_ALARM"
+   ]
+  },
+  {
+   "id": "DOORBELL",
+   "name": "Doorbell camera",
+   "room": "HALL",
+   "version": "v1.1",
+   "color": "#ff8a65",
+   "commands": [
+    {
+     "cmd": "RING",
+     "label": "Ring (visitor)"
+    },
+    {
+     "cmd": "SNAPSHOT",
+     "label": "Take snapshot"
+    },
+    {
+     "cmd": "SET_NIGHT_VISION",
+     "label": "Night vision",
+     "params": [
+      {
+       "name": "mode",
+       "type": "choice",
+       "options": [
+        "ON",
+        "OFF",
+        "AUTO"
+       ],
+       "default": "AUTO"
+      }
+     ]
+    },
+    {
+     "cmd": "STATUS",
+     "label": "Status"
+    }
+   ],
+   "state": [
+    "night_vision",
+    "snapshots",
+    "last_ring"
+   ],
+   "events": [
+    "RING",
+    "SNAPSHOT"
+   ]
+  },
+  {
+   "id": "SPRINKLER",
+   "name": "Garden sprinkler",
+   "room": "GARDEN",
+   "version": "v1.1",
+   "color": "#4db6ac",
+   "commands": [
+    {
+     "cmd": "START",
+     "label": "Water now",
+     "params": [
+      {
+       "name": "minutes",
+       "type": "int",
+       "min": 1,
+       "max": 30,
+       "default": 2,
+       "unit": "min"
+      }
+     ]
+    },
+    {
+     "cmd": "STOP",
+     "label": "Stop"
+    },
+    {
+     "cmd": "STATUS",
+     "label": "Status"
+    }
+   ],
+   "state": [
+    "status",
+    "remaining",
+    "water_l"
+   ],
+   "events": [
+    "DONE"
+   ]
+  }
+ ],
+ "scenarios": [
+  "HOME",
+  "LEAVE_HOME",
+  "MOVIE",
+  "GOOD_NIGHT",
+  "MORNING",
+  "CLEANING",
+  "STUDY",
+  "PARTY",
+  "VACATION",
+  "EMERGENCY"
+ ]
+}
