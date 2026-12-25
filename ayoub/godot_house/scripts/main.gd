@@ -25,6 +25,18 @@ func _ready() -> void:
 		player.controls_enabled = not open
 		player.hold_phone(open))
 	_apply_time_of_day()
+	# the owner and the guests, moved by the scenarios (people.gd)
+	var crowd := PeopleView.new()
+	add_child(crowd)
+	player.collision_mask |= 8   # people (layer 4) block the player, not the camera
+	if "--peopletest" in OS.get_cmdline_user_args():
+		var pt := Node.new()
+		pt.set_script(load("res://tools/people_test.gd"))
+		add_child(pt)
+	if "--peopleshots" in OS.get_cmdline_user_args():
+		var ps := Node.new()
+		ps.set_script(load("res://tools/people_shots.gd"))
+		add_child(ps)
 	if "--selftest" in OS.get_cmdline_user_args():
 		_selftest()
 	if "--walktest" in OS.get_cmdline_user_args():

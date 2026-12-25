@@ -12,6 +12,13 @@ extends SmartDevice
 
 var _target_angle := 0.0
 var _alarm := 0.0
+var _held := false   ## people walk through: the door opens for them (only in 3D)
+
+
+## people_view.gd: somebody is in the doorway -> open, even when locked
+## (they have a key). Only the picture; the lock's state does not change.
+func hold_open(on: bool) -> void:
+	_held = on
 
 
 func _apply_state() -> void:
@@ -43,7 +50,8 @@ func _on_event(event: String, kv: Dictionary, _raw: String) -> void:
 
 
 func _process(delta: float) -> void:
-	pivot.rotation_degrees.y = move_toward(pivot.rotation_degrees.y, _target_angle, delta * 120.0)
+	var target := open_angle if _held else _target_angle
+	pivot.rotation_degrees.y = move_toward(pivot.rotation_degrees.y, target, delta * 160.0)
 	if _alarm > 0.0:
 		_alarm -= delta
 		var on := int(_alarm * 5.0) % 2 == 0

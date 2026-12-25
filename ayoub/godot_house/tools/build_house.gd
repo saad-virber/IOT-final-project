@@ -721,7 +721,7 @@ func _furniture(house: Node3D) -> void:
 
 	# Kitchen: fridge in the north-west corner, counters along the north wall
 	_model(f, "kitchen/fridge_A.gltf", Vector3(-7.45, 0.07, -5.5), 0.0, Vector3(0.62, 0.72, 0.55))
-	var cz := -5.25
+	var cz := -5.42   # counters close to the wall: people stand at them (people.py COOK, SINK)
 	_model(f, "kitchen/kitchencounter_sink_backsplash.gltf", Vector3(_P(123, 0).x, 0.07, cz), 0.0, Vector3(0.7, 0.7, 0.6))
 	_model(f, "kitchen/kitchencounter_straight_A_backsplash.gltf", Vector3(_P(176, 0).x, 0.07, cz), 0.0, Vector3(0.7, 0.7, 0.6))
 	_model(f, "kitchen/kitchencounter_straight_A_backsplash.gltf", Vector3(_P(229, 0).x, 0.07, cz), 0.0, Vector3(0.7, 0.7, 0.6))
@@ -731,7 +731,7 @@ func _furniture(house: Node3D) -> void:
 	# dining table with four chairs, in the middle (plan: 146, 155)
 	var t := _P(146, 155, 0.07)
 	_model(f, "furniture/table_medium_long.gltf", t, 90.0, Vector3(0.55, 0.75, 0.6))
-	for c in [[-0.65, 0.85, 180.0], [0.65, 0.85, 180.0], [-0.65, -0.85, 0.0], [0.65, -0.85, 0.0]]:
+	for c in [[-0.65, 0.72, 180.0], [0.65, 0.72, 180.0], [-0.65, -0.72, 0.0], [0.65, -0.72, 0.0]]:  # tucked in: free way around the table
 		_model(f, "furniture/chair_A_wood.gltf", t + Vector3(c[0], 0, c[1]), c[2])
 	_model(f, "furniture/cactus_medium_A.gltf", _P(236, 226, 0.07), 0.0, 0.45)
 
