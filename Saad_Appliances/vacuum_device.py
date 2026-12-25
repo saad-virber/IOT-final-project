@@ -85,11 +85,13 @@ class RobotVacuum(DeviceApp):
         from smart_ui.device_window import Stage
         from smart_ui.images import Reveal
         from smart_ui.motion import VacuumMotion
+        from smart_ui.people_view import Crowd
         s = self.stage = Stage(frame, "vacuum", h=330)
         s.pack()
         self.trail = Reveal(s, "vac_trail", 0, 0, "nw")
         self.robot = s.sprite("robot_0", 0, 0)
         self.motion = VacuumMotion()
+        self.crowd = Crowd(s, "people")
         self.chip = s.chip(432, 8, "ne")
 
         row = W.line(frame, "Battery")
@@ -132,6 +134,17 @@ class RobotVacuum(DeviceApp):
         self.buttons["PAUSE"].config_state(enabled=self.status == "CLEANING")
         self.buttons["DOCK"].config_state(enabled=self.status not in ("DOCKED", "DOCKING"))
         self.win.clock.play("robot", self._animate)
+
+    def draw_people(self, looks):
+        """The people in the living room, seen from above like the robot."""
+        from smart_ui import theme as T
+        from smart_ui.people import room_of
+        from smart_ui.people_view import pose_top
+        here = {n: k for n, k in looks.items() if room_of(k.x, k.y) == "LIVING"}
+        for name, look in here.items():
+            self.crowd.show(name, pose_top(name, look), T.px((look.x - self.ROOM_X) * self.ZOOM),
+                            T.px((look.y - self.ROOM_Y) * self.ZOOM), (0.8, 0.85, 0.95))
+        self.crowd.keep(here)
 
     def _animate(self, dt):
         """The robot follows the reported progress, exactly like in the central app."""

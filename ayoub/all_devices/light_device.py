@@ -61,7 +61,7 @@ class SmartLighting(DeviceApp):
         W.Button(top, "ALL ON", lambda: self.local_action("ON_ALL"), kind="primary").pack(side="right", padx=6)
         grid = tk.Frame(frame, bg=T.BG)
         grid.pack()
-        self.cards = {}
+        self.cards, self.crowds = {}, {}
         for i, room in enumerate(self.ROOMS):
             card = tk.Frame(grid, bg=T.RAISED, highlightthickness=1, highlightbackground=T.LINE)
             card.grid(row=i // 2, column=i % 2, padx=(0 if i % 2 == 0 else 10, 0), pady=4)
@@ -71,11 +71,13 @@ class SmartLighting(DeviceApp):
         """The picture of one room, with its power, brightness and color."""
         from smart_ui import theme as T, widgets as W
         from smart_ui.device_window import Stage
+        from smart_ui.people_view import Crowd
         s = Stage(card, "room_" + room.lower(), 262, 116)
         s.configure(highlightthickness=0)
         s.pack()
-        s.words(10, 14, room, T.display(14), T.TEXT, "w")
+        title = s.words(10, 14, room, T.display(14), T.TEXT, "w")
         chip = s.chip(254, 6, "ne")
+        self.crowds[room] = Crowd(s, "people_small", below=title)
         row = W.row(card, 4, 8)
         power = W.Button(row, "", lambda: self.local_action("OFF" if self.rooms[room]["on"] else "ON", room),
                          icon="power", width=62, height=26)
@@ -101,6 +103,25 @@ class SmartLighting(DeviceApp):
         lit = sum(v["on"] for v in self.rooms.values())
         self.summary.config(text=f"{lit} of {len(self.rooms)} rooms lit")
         self.win.clock.play("lamps", self._animate)
+
+    def draw_people(self, looks):
+        """Everybody stands in the picture of their room, in the light of its lamp."""
+        from smart_ui import theme as T
+        from smart_ui.house_map import ROOMS
+        from smart_ui.people import room_of
+        from smart_ui.people_view import NIGHT, lamp_light, pose_front
+        for room, crowd in self.crowds.items():
+            v, (x1, y1, x2, y2) = self.rooms[room], ROOMS[room]
+            light = lamp_light(0.25 + 0.75 * v["brightness"] / 100, T.LAMP[v["color"]]) if v["on"] else NIGHT
+            here = sorted((n for n, k in looks.items() if room_of(k.x, k.y) == room), key=lambda n: looks[n].y)
+            for name in here:
+                look = looks[name]
+                x, y = 20 + (look.x - x1) / (x2 - x1) * 222, 103 + (look.y - y1) / (y2 - y1) * 9
+                if look.action == "sleep":
+                    x, y = 104, 100                             # the head on the pillow
+                crowd.show(name, pose_front(name, look), T.px(x), T.px(y), light)
+            crowd.keep(here)
+            crowd.order(here)
 
     def _animate(self, dt):
         """Lamps brighten and dim softly. Stops when all have arrived."""

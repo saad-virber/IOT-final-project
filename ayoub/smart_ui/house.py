@@ -7,12 +7,15 @@ central app calls these methods and the picture follows.
     message(device, params, way) a protocol line runs between hub and device
     mark(device, params, code)   the REAL result of a command: tick or cross
     event(device, name)          something happened (the bell rings)
+    follow_people(values)        a new scene: the people walk to their new places
     caption(text, color)         one line about the running scenario
 
 Only what a device REPORTED is drawn. An offline device is grey and still.
+(One exception: somebody who goes through the entrance opens the door by hand.)
 """
 
 import math
+import time
 import tkinter as tk
 
 from . import house_map as H
@@ -20,6 +23,8 @@ from . import images as I
 from . import motion as M
 from . import theme as T
 from .animate import approach
+from .people import People, room_of
+from .people_view import NIGHT, STREET, Crowd, lamp_light, pose_top
 from .theme import px
 
 HOUSE_SCALES = (0.8, 0.9, 1, 1.15, 1.3, 1.5, 1.75)
@@ -107,6 +112,7 @@ class HouseView(tk.Canvas):
         self.words = ("", T.CYAN)
         # positions in the drawing; they follow the real state smoothly
         self.vacuum = M.VacuumMotion()
+        self.people = People(time.monotonic())
         self.curtain, self.door, self.turn = 0.0, 0.0, {"fan": 0.0, "drum": 0.0, "jet": 0.0, "air": 0.0}
         self.bind("<Configure>", self._resized)
         self.bind("<Button-1>", self._click)
@@ -168,6 +174,7 @@ class HouseView(tk.Canvas):
                 x, y = H.TAGS.get(device) or self._free_place(device)
                 self.plates[device] = (self.create_image(*self.at(x, y)), self.create_text(*self.at(x, y), font=T.text(10, True)))
         self.tag_raise(self.robot)           # it drives over the name plates, never hidden
+        self.crowd = Crowd(self, "people", "house", self.scale_now, below=self.create_line(0, 0, 0, 0, state="hidden"))
         self.brackets = [self.create_line(0, 0, 0, 0, fill=T.CYAN, width=px(2), state="hidden") for _ in range(4)]
         self.hover_brackets = [self.create_line(0, 0, 0, 0, fill="#8fb6d8", width=1, state="hidden") for _ in range(4)]
         self.banner = (self.create_image(*self.at(450, 534)), self.create_text(*self.at(450, 534), font=T.text(11, True)))
@@ -392,7 +399,8 @@ class HouseView(tk.Canvas):
     def _animate(self, dt):
         """One frame of everything that lives in the house."""
         busy = self.scene.step()
-        for part in (self._air, self._robot, self._drum, self._fan, self._curtain, self._door, self._spray, self._bell):
+        for part in (self._air, self._robot, self._drum, self._fan, self._curtain, self._door, self._spray, self._bell,
+                     self._walk):
             busy = part(dt) or busy
         return bool(busy)
 
@@ -418,6 +426,32 @@ class HouseView(tk.Canvas):
         self._swap(self.robot, robot.picture)
         self.trail.show(robot.share, "#9fe9f2", strength=0.2)
         return moving
+
+    # ---------------------------------------------------------- people ----
+    def follow_people(self, values):
+        """values = scene, before, lasted, age (see people.py)."""
+        self.people.follow(values["scene"], values["before"], float(values["lasted"]), float(values["age"]), time.monotonic())
+        self.clock.play("house", self._animate)
+
+    def _light_at(self, x, y):
+        """The light that falls on a person: the lamp of the room, or the street."""
+        room, light = room_of(x, y), self._state("LIGHT")
+        if room == "OUTSIDE":
+            return STREET
+        k = room.lower()
+        if light.get(k) != "ON" or number(light, k + "_brightness", 100) < 40:
+            tv = self._state("TV") if room == "LIVING" else {}
+            return lamp_light(0.4, SCREEN.get(tv.get("channel"), "#7fa6ff")) if tv.get("power") == "ON" else NIGHT
+        return lamp_light(0.2 + 0.8 * number(light, k + "_brightness", 100) / 100,
+                          T.LAMP.get(light.get(k + "_color"), T.LAMP["WARM"]))
+
+    def _walk(self, dt):
+        now = time.monotonic()
+        here = self.people.everybody(now)
+        for name, look in here.items():
+            self.crowd.show(name, pose_top(name, look), *self.at(look.x, look.y), self._light_at(look.x, look.y))
+        self.crowd.keep(here)
+        return bool(here) or now - self.people.since < 20       # the first guest is still in the street
 
     def _drum(self, dt):
         s = self._state("WASHER")
@@ -446,7 +480,8 @@ class HouseView(tk.Canvas):
         return self.curtain != goal
 
     def _door(self, dt):
-        goal = 7 if self._state("LOCK").get("state") == "UNLOCKED" else 0
+        by_hand = self.people.at_door(time.monotonic())
+        goal = 7 if by_hand or self._state("LOCK").get("state") == "UNLOCKED" else 0
         self.door = approach(self.door, goal, M.BOLT * dt)
         self._swap(self.leaf, f"door_{round(self.door)}")
         return self.door != goal

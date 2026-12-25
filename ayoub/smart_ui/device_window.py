@@ -54,6 +54,8 @@ class DeviceWindow:
         self.feedback_icon = tk.Label(line, bg=T.BG, bd=0, image=I.icon("wait", 14, "dim"))
         self.feedback_icon.pack(side="left", padx=(0, px(6)))
         self.feedback_text = W.label(line, "Ready", 11, T.MUTED, anchor="w")
+        self.people_text = W.label(line, "", 11, T.FAINT)          # who is in this room now
+        self.people_text.pack(side="right", padx=(px(8), 0))
         self.feedback_text.pack(side="left", fill="x", expand=True, pady=px(3))
         self.console = W.Console(foot, height=4, size=10, limit=200)
         self.console.pack(fill="both", expand=True)
@@ -68,6 +70,10 @@ class DeviceWindow:
         """What the last command did, or why it was refused."""
         self.feedback_icon.configure(image=I.icon("ok" if ok else "bad", 14, "good" if ok else "bad"))
         self.feedback_text.configure(text=text, fg=T.TEXT if ok else T.RED)
+
+    def show_people(self, text):
+        if self.people_text.cget("text") != text:
+            self.people_text.configure(text=text)
 
     def add_log(self, line):
         """line = '12:30:01  IN  CMD|7|TV:ON'"""

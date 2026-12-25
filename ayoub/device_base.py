@@ -235,6 +235,7 @@ class DeviceApp:
         self._unshown = []               # log lines not yet in the window
         self._untold = None              # feedback not yet in the window
         self._last_pump = time.time()    # when the Tk loop last ran
+        self.people = None               # who is at home (smart_ui/people.py), only for the drawing
 
     # ---------- to override in each device --------------------------------
     def state(self):
@@ -261,6 +262,10 @@ class DeviceApp:
         for key, value in self.state().items():
             if key in getattr(self, "_labels", {}):
                 self._labels[key].config(text=str(value))
+
+    def draw_people(self, looks):
+        """Draw the people of the house in this window: {name: Look}, 20 times
+        per second while somebody is at home. Default: only the line of text."""
 
     # ---------- helpers for subclasses -------------------------------------
     def emit(self, event, params=""):
@@ -361,7 +366,35 @@ class DeviceApp:
                 self._last_sent = state_text
                 self._tell("Central app", msg.command, msg.params, None)
             self._flush()
-        # ACK/ERR/EVT from the server need no action in a device
+        elif msg.kind == "EVT" and msg.device == "SYS" and msg.command == "PEOPLE" and not self.headless:
+            self._follow_people(P.kv_decode(msg.params))
+        # other ACK/ERR/EVT from the server need no action in a device
+
+    # ---------- the people of the house (only a picture, no device logic) ----
+    def _follow_people(self, values):
+        """The central app told us the scene. An older smart_ui has no people."""
+        try:
+            from smart_ui.people import People
+            self.people = self.people or People(time.monotonic())
+            self.people.follow(values["scene"], values["before"], float(values["lasted"]),
+                               float(values["age"]), time.monotonic())
+        except (ImportError, KeyError, ValueError) as e:
+            self.log(f"--- people not shown: {e!r}")
+            return
+        self._show_people()
+
+    def _show_people(self):
+        if self.people and self._can_draw():
+            self.win.clock.play("people", self._people_frame)
+
+    def _people_frame(self, dt):
+        """One picture of the people. Stops when the house is empty and quiet."""
+        from smart_ui.people import WATCHES, sentence
+        now = time.monotonic()
+        looks = self.people.everybody(now)
+        self.win.show_people(sentence(self.people, WATCHES.get(self.DEVICE_ID, "HOUSE"), now))
+        self.draw_people(looks)
+        return bool(looks) or now - self.people.since < 20
 
     def _flush(self, force=False):
         """Send the queued events, and the state if it changed."""
@@ -389,6 +422,7 @@ class DeviceApp:
                 self._untold = None
             self._show_status()
             self.refresh_ui()
+            self._show_people()
 
     def _backup_loop(self):
         """Backup thread: run the logic when the Tk loop is stopped > 0.5 s."""
@@ -433,6 +467,7 @@ class DeviceApp:
         self._ui_ready = True
         self.refresh_ui()
         self._show_status()
+        self._show_people()
 
     def _run_window(self):
         self._open_window()

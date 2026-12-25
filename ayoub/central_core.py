@@ -35,6 +35,7 @@ import xml.etree.ElementTree as ET
 
 import protocol as P
 from protocol import DeviceError
+from smart_ui.people import People
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # Logs are saved beside the program: this folder, or the folder of DAR.exe
@@ -212,6 +213,7 @@ class CentralCore:
         self.pending = {}           # app_id -> Pending
         self._ids = itertools.count(1)
         self.active_scenario = None  # name of the running scenario (only one at a time)
+        self.people = People(time.monotonic())       # who is at home, and where they walk
         self.log = EventLog()
         self.running = False
         self.server = None
@@ -414,6 +416,7 @@ class CentralCore:
             if old is not None and old is not client:
                 self._drop(old, "replaced by a new connection")
             self._send(client, P.build("ACK", 0, name, "OK", "registered"))
+            self._send(client, self._people_line())
             self.info(f"device {name} online ({client.addr})")
             self.broadcast_viewers(P.build("EVT", 0, name, "ONLINE"))
             self.notify("device", name)
@@ -430,7 +433,7 @@ class CentralCore:
                     else:
                         picture.append(P.build("EVT", 0, dev, "OFFLINE"))
             self._send(client, P.build("ACK", 0, name, "OK", "registered"))
-            for line in picture:
+            for line in picture + [self._people_line()]:
                 self._send(client, line)
             self.info(f"viewer {name} connected ({client.addr})")
         self.notify("clients", None)
@@ -584,6 +587,38 @@ class CentralCore:
         self._thread(work, f"scenario-{name}")
         return True
 
+    # ------------------------------------------------ people at home --
+    def _people_line(self):
+        """The scene of the people, for the windows that draw them (see people.py)."""
+        p, now = self.people, time.monotonic()
+        return P.build("EVT", 0, "SYS", "PEOPLE", f"scene={p.scene},before={p.before},"
+                                                  f"lasted={p.lasted:.1f},age={now - p.since:.1f}")
+
+    def _people_follow(self, scenario):
+        """A scenario starts: the people in the house react to it."""
+        with self.lock:
+            before = self.people.scene
+            if scenario != before:
+                self.people.play(scenario, time.monotonic())
+            if self.people.scene == before:              # same scene, or a scenario without people
+                return
+            line, targets = self._people_line(), [c for c in self.clients if c.role != "?"]
+        for c in targets:
+            self._send(c, line)
+        self.notify("people", P.kv_decode(P.parse(line).params))
+
+    def _last_one_out(self, name, step, total, body):
+        """The door must not lock while people are still leaving: wait for them."""
+        with self.lock:
+            wait = min(15.0, self.people.leaving(time.monotonic()))
+            door = "LOCK" in self.devices
+        if body == "LOCK:LOCK" and door and wait > 0:
+            self.info(f"scenario {name}: {body} waits {wait:.0f} s, people are leaving")
+            self.notify("scenario", (name, step, total, body, "WAITING"))
+            end = time.monotonic() + wait
+            while self.running and time.monotonic() < end:
+                time.sleep(0.1)
+
     def _scenario_worker(self, name):
         """Run all the steps of one scenario. Returns the list of Results.
 
@@ -599,6 +634,7 @@ class CentralCore:
         self.info(f"scenario {name} started ({mode}, {total} steps, on_error={on_error}, "
                   f"required={','.join(required) or '-'})")
         self.notify("scenario", (name, 0, total, "", "STARTED"))
+        self._people_follow(name)
         results = [None] * total
         stopped_by = None
 
@@ -627,6 +663,7 @@ class CentralCore:
         else:
             # one after the other: wait for each answer before the next
             for i, body in enumerate(steps):
+                self._last_one_out(name, i, total, body)
                 result = self.send_command_wait(body)
                 report(i, result)
                 if not result.ok and (on_error == "stop" or body in required):

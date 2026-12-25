@@ -2,8 +2,9 @@
 
 The central app and the eleven device windows share one design, in
 `ayoub/smart_ui`. It uses only Python and Tkinter: nothing to install.
-The protocol, device IDs, commands, state keys, scenarios, rules and exports
-are the same as before, so old and new versions can talk to each other.
+The device IDs, commands, state keys, rules and exports are the same as before.
+The protocol has one new message (the people, see [PEOPLE.md](PEOPLE.md)); a program
+that does not know it can ignore it, so old and new versions can talk to each other.
 
 ![Central app](screenshots/central_control.jpg)
 ![Device windows](screenshots/all_device_windows.jpg)
@@ -33,6 +34,7 @@ Status is always written in words or with an icon, never only with a colour.
 | `animate.py` | One timer per window; it stops when nothing moves |
 | `device_window.py` | The common frame of the eleven device windows |
 | `motion.py` | How things move: used by the device windows and by the house, so both show the same movement |
+| `people.py`, `people_view.py` | The people in the house: who is where in each scenario, and drawing them. See [PEOPLE.md](PEOPLE.md) |
 | `house_map.py`, `house.py` | Measurements of the plan, and drawing it from the device states |
 | `panels.py` | The four tabs of the central app |
 | `layout.py` | Where to put the device windows on the screen |
@@ -86,7 +88,7 @@ our files together; the code is the same as with `python run_all.py`.
 
 ## Checks done (Dec 24, 2026, one machine: Linux with Python 3.12, and Windows with Python 3.14)
 
-- Automatic tests: 65 in `ayoub/tests` (50 old, 15 new), 8 for Saad, 6 for Ghita: all pass.
+- Automatic tests: 73 in `ayoub/tests` (50 old, 23 new), 8 for Saad, 6 for Ghita: all pass.
 - Eleven real windows with the central app: 11 of 11 online, on both systems.
 - Exports, screen sizes and the Smoke! rule were checked on Linux only.
 - HOME, LEAVE_HOME, MOVIE and GOOD_NIGHT run; GOOD_NIGHT stops when the lock is offline.

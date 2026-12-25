@@ -15,6 +15,7 @@ class DoorbellCamera(DeviceApp):
         self.last_ring = "-"
         self.visitor = 0        # seconds the visitor stays in the picture
         self.flash = 0          # 1 = a photo was just taken
+        self.someone = False    # people of the house in the picture
 
     def state(self):
         return dict(night_vision=self.night_vision, snapshots=self.snapshots,
@@ -56,9 +57,12 @@ class DoorbellCamera(DeviceApp):
         from smart_ui import theme as T, widgets as W
         from smart_ui.device_window import Stage
         from smart_ui.images import Scene
+        from smart_ui.people_view import Crowd
         s = self.stage = Stage(frame, "doorbell")
         s.pack()
         self.camera = Scene(s, "porch", T.px(18), T.px(18))
+        middle = s.create_line(0, 0, 0, 0, state="hidden")
+        self.crowds = [Crowd(s, "people_small", below=middle), Crowd(s, "people_big")]      # far away, and near
         self.person = s.sprite("visitor", 108, 214, "sw", state="hidden")
         s.words(30, 32, "\u25cf LIVE  FRONT DOOR", T.display(13), "#ffffff", "w")
         self.clock_text = s.words(278, 32, "", T.display(13), "#ffffff", "e")
@@ -79,6 +83,25 @@ class DoorbellCamera(DeviceApp):
         self.night_row = W.Choice(row, ("ON", "OFF", "AUTO"), lambda m: self.local_action("SET_NIGHT_VISION", m))
         self.night_row.pack(fill="x")
 
+    def draw_people(self, looks):
+        """The camera sees who comes and who goes in front of the house."""
+        from smart_ui import theme as T
+        from smart_ui.people import room_of
+        from smart_ui.people_view import GREEN, pose_front
+        light = GREEN if self.night_picture() else (1.0, 1.0, 1.0)
+        here = {n: k for n, k in looks.items() if room_of(k.x, k.y) == "OUTSIDE"}
+        for i, crowd in enumerate(self.crowds):
+            group = sorted((n for n, k in here.items() if (k.y < 530) == (i == 1)), key=lambda n: -looks[n].y)
+            for name in group:
+                look = looks[name]
+                back = look.action in ("walk", "run") and look.heading < 180        # they walk away
+                y = 212 - (look.y - 493) * .1 if i else 200 - (look.y - 530) * .2
+                crowd.show(name, pose_front(name, look, back), T.px(154 + (look.x - 140) * 1.05), T.px(y), light)
+            crowd.keep(group)
+            crowd.order(group)
+        self.someone = bool(here)
+        self.stage.itemconfigure(self.empty_text, state="hidden" if self.visitor or here else "normal")
+
     @staticmethod
     def _green(r, g, b):
         """Palette filter of the night camera: brightness only, in green."""
@@ -94,7 +117,7 @@ class DoorbellCamera(DeviceApp):
             self.camera.show()
         s.change(self.person, "visitor_night" if night else "visitor")
         s.itemconfigure(self.person, state="normal" if self.visitor else "hidden")
-        s.itemconfigure(self.empty_text, state="hidden" if self.visitor else "normal")
+        s.itemconfigure(self.empty_text, state="hidden" if self.visitor or self.someone else "normal")
         s.itemconfigure(self.photo_frame, state="normal" if self.flash else "hidden")
         s.write(self.clock_text, time.strftime("%H:%M:%S"))
         s.write(self.info_text, f"Last ring  {self.last_ring}      Photos  {self.snapshots}      {'Night' if night else 'Day'} picture")

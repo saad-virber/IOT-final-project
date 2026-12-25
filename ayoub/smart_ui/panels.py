@@ -388,6 +388,8 @@ class ScenarioPanel(tk.Frame):
             self.app.house.caption(f"{nice(name).upper()}   0 of {total}")
         elif name != self.running:
             return
+        elif word == "WAITING":
+            self.app.house.caption(f"{nice(name).upper()}   the door locks when everybody is out")
         elif word.startswith(("DONE", "STOPPED")):
             color = card.finish(word)
             for c in self.cards.values():

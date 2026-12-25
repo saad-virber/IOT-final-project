@@ -46,13 +46,16 @@ class SmartTV(DeviceApp):
     def build_ui(self, frame):
         from smart_ui import theme as T, widgets as W
         from smart_ui.device_window import Stage
+        from smart_ui.people_view import Crowd
         s = self.stage = Stage(frame, "tv")
         s.pack()
         self.picture = s.sprite("screen_1", 82, 18, "nw", state="hidden")
         self.number = s.words(346, 34, "", T.display(24), "#ffffff", "e")
         self.off_text = s.words(220, 99, "STANDBY", T.display(16), T.OFF)
         self.led = s.create_oval(T.px(217), T.px(184), T.px(223), T.px(190), outline="")
-        self.chip = s.chip(220, 233, "n")
+        self.sofa = s.sprite("sofa_back", 220, 262, "s")
+        self.guests = Crowd(s, "people_big", below=self.sofa)
+        self.chip = s.chip(220, 235, "n")
 
         row = W.line(frame, "Channel")
         self.power_btn = W.Button(row, "", lambda: self.local_action("OFF" if self.power == "ON" else "ON"),
@@ -68,6 +71,24 @@ class SmartTV(DeviceApp):
         row = W.line(frame, "Volume")
         self.volume_bar = W.Slider(row, 0, 100, lambda v: self.local_action("SET_VOLUME", v), "%", T.VIOLET)
         self.volume_bar.pack(fill="x")
+
+    def draw_people(self, looks):
+        """The living room seen from behind the sofa: who sits there watches TV."""
+        from smart_ui import theme as T
+        from smart_ui.people import room_of
+        from smart_ui.people_view import NIGHT, lamp_light, pose_front
+        glow = lamp_light(0.6, self.CHANNELS[self.channel][1]) if self.power == "ON" else NIGHT
+        here = {n: k for n, k in looks.items() if room_of(k.x, k.y) == "LIVING"}
+        for name, look in here.items():
+            seated = look.y < 125 and look.action in ("sit", "read")
+            if seated:
+                x, y = 220 + (look.x - 450) * 2.1, 304
+            else:                                       # the others stay beside the TV, not in front of it
+                corners = ((264, -30), (430, 52), (470, 388), (634, 470))
+                x, y = next(x1 + (look.x - a) / (b - a) * (x2 - x1) for (a, x1), (b, x2) in zip(corners, corners[1:])
+                            if look.x <= b), 256
+            self.guests.show(name, pose_front(name, look, seated), T.px(x), T.px(y), glow)
+        self.guests.keep(here)
 
     def refresh_ui(self):
         from smart_ui import theme as T

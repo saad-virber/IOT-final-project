@@ -120,6 +120,8 @@ class CentralWindow:
         self.event_text.pack(side="left", padx=T.px(14), pady=T.px(5))
         self.info_text = W.label(bar, "", 11, T.FAINT)
         self.info_text.pack(side="right", padx=T.px(14))
+        self.home_text = W.label(bar, "", 11, T.MUTED)
+        self.home_text.pack(side="right", padx=T.px(10))
 
     def _full_screen(self, _event):
         self.root.attributes("-fullscreen", not self.root.attributes("-fullscreen"))
@@ -215,6 +217,8 @@ class CentralWindow:
                 self._on_event(*data)
             elif kind == "result":
                 self._on_result(*data)
+            elif kind == "people":
+                self.house.follow_people(data)
             elif kind == "scenario":
                 self.pages["scenarios"].on_progress(*data)
             elif kind == "rules":
@@ -232,6 +236,17 @@ class CentralWindow:
             self.pages["control"].refresh(online, states)
             self.refresh_header(online, viewers)
         self.time_text.config(text=time.strftime("%H:%M:%S"))
+        self._show_people()
+
+    def _show_people(self):
+        """'At home: owner and 9 guests' in the status bar."""
+        from smart_ui.people import room_of
+        here = [n for n, k in self.house.people.everybody(time.monotonic()).items() if room_of(k.x, k.y) != "OUTSIDE"]
+        guests = len(here) - ("OWNER" in here)
+        names = ["owner"] * ("OWNER" in here) + [f"{guests} guest{'s' * (guests > 1)}"] * bool(guests)
+        text = f"At home: {' and '.join(names) or 'nobody'}"
+        if self.home_text.cget("text") != text:
+            self.home_text.config(text=text)
 
     def run(self):
         try:

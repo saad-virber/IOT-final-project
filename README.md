@@ -44,6 +44,9 @@ second one. Start each device only once, and only one central app.
 
 ![The central app](ayoub/docs/screenshots/central_control.jpg)
 
+People live in the house and react to the scenarios (guests for PARTY, bed for
+GOOD_NIGHT ...): [ayoub/docs/PEOPLE.md](ayoub/docs/PEOPLE.md).
+
 How the interface is built, what changed and what is not tested yet:
 [ayoub/docs/UI_REDESIGN.md](ayoub/docs/UI_REDESIGN.md).
 

@@ -1,7 +1,7 @@
 """bake.py - makes every picture in smart_ui/assets (NOT needed to run the project).
 
     python -m smart_ui.bake.bake            (from the ayoub folder)
-    python -m smart_ui.bake.bake scenes     only one group: house mini scenes sprites
+    python -m smart_ui.bake.bake scenes     only one group: house mini scenes sprites people
 
 Only the person who changes a drawing runs this. It needs numpy, Pillow and
 Node.js with Playwright. The apps themselves need only Python + Tkinter:
@@ -14,6 +14,7 @@ What it makes, once per screen scale (folders ui-1, ui-1.25, house-0.8 ...):
                color, how much light it gets from every lamp. See lighting.py.
     NAME.map   a picture that can be revealed little by little (gauges, the
                vacuum's trail, the water level). See lighting.py.
+    people.set the people: materials without colors. See art_people.py.
     NAME.png   a normal picture with transparency (the parts that move).
 """
 
@@ -302,6 +303,13 @@ def work(job):
         bake_maps(D.MINI_MAPS, scale, f"house-{scale:g}")
     elif kind == "scenes":
         bake_scenes(scale)
+    elif kind in ("people", "crowd"):
+        from smart_ui.bake.art_people import bake_people
+        if kind == "crowd":                                # the floor plan of the central app
+            bake_people(out_path(f"house-{scale:g}", "people.set"), ("top", "bed"), scale)
+        else:                                              # the windows: vacuum (from above), light and doorbell
+            for file, kinds, zoom in (("people", ("top", "bed"), 440 / 370), ("people_small", ("front",), .92), ("people_big", ("front",), 1.75)):
+                bake_people(out_path(f"ui-{scale:g}", file + ".set"), kinds, scale * zoom)
     else:
         bake_sprites(D.UI_SPRITES, scale, f"ui-{scale:g}")
         bake_maps(D.UI_MAPS, scale, f"ui-{scale:g}")
@@ -310,9 +318,11 @@ def work(job):
 
 def main():
     from concurrent.futures import ProcessPoolExecutor
-    kinds = sys.argv[1:] or ["house", "mini", "scenes", "sprites"]
+    kinds = sys.argv[1:] or ["house", "mini", "scenes", "sprites", "people"]
     light = house_light() if "house" in kinds else None
     jobs = [(k, s, light) for k in kinds for s in (HOUSE_SCALES if k in ("house", "mini") else UI_SCALES)]
+    if "people" in kinds:
+        jobs += [("crowd", s, None) for s in HOUSE_SCALES]
     with ProcessPoolExecutor() as pool:
         list(pool.map(work, jobs))
 

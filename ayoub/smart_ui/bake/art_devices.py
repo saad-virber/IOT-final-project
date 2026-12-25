@@ -447,6 +447,9 @@ def mark(size, plate=False):
 
 for _k in range(7):                # the bolt slides out of the door edge
     UI_SPRITES[f"bolt_{_k}"] = (42, 30, rect(0, 3, 3 + _k * 5.2, 25, "url(#metal)", 2) + f'<path d="M0 8H{1 + _k * 5.2}" stroke="#fff" stroke-opacity=".6"/>')
+# the back of the sofa, in front of the TV: the people sit behind it
+UI_SPRITES["sofa_back"] = (330, 40, '<g filter="url(#sh)">' + rect(6, 8, 324, 60, "#2c3f59", 12) + rect(6, 8, 324, 16, "#48617f", 6)
+                           + '<path d="M112 16V44M218 16V44" stroke="#1d2c42" stroke-width="1.6"/></g>')
 UI_SPRITES["visitor_night"] = (92, 130, '<filter id="nv"><feColorMatrix values=".08 .16 .04 0 0  .32 .62 .13 0 .06  .12 .25 .06 0 0  0 0 0 1 0"/></filter><g filter="url(#nv)">' + visitor() + "</g>")
 
 # --------------------------------------------------------------- line icons
