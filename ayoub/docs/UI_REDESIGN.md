@@ -88,7 +88,7 @@ our files together; the code is the same as with `python run_all.py`.
 
 ## Checks done (Dec 24, 2026, one machine: Linux with Python 3.12, and Windows with Python 3.14)
 
-- Automatic tests: 73 in `ayoub/tests` (50 old, 23 new), 8 for Saad, 6 for Ghita: all pass.
+- Automatic tests: 75 in `ayoub/tests` (50 old, 25 new), 8 for Saad, 6 for Ghita: all pass.
 - Eleven real windows with the central app: 11 of 11 online, on both systems.
 - Exports, screen sizes and the Smoke! rule were checked on Linux only.
 - HOME, LEAVE_HOME, MOVIE and GOOD_NIGHT run; GOOD_NIGHT stops when the lock is offline.

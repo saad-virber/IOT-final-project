@@ -602,10 +602,10 @@ class CentralCore:
                 self.people.play(scenario, time.monotonic())
             if self.people.scene == before:              # same scene, or a scenario without people
                 return
-            line, targets = self._people_line(), [c for c in self.clients if c.role != "?"]
+            since, line, targets = self.people.since, self._people_line(), [c for c in self.clients if c.role != "?"]
         for c in targets:
             self._send(c, line)
-        self.notify("people", P.kv_decode(P.parse(line).params))
+        self.notify("people", {**P.kv_decode(P.parse(line).params), "since": since})
 
     def _last_one_out(self, name, step, total, body):
         """The door must not lock while people are still leaving: wait for them."""

@@ -35,9 +35,14 @@ class Clock:
     def _frame(self):
         now = time.monotonic()
         dt, self.last = min(0.25, now - self.last), now
-        for name, job in list(self.jobs.items()):
-            if job(dt) is False and self.jobs.get(name) is job:
-                del self.jobs[name]
+        try:
+            for name, job in list(self.jobs.items()):
+                if job(dt) is False and self.jobs.get(name) is job:
+                    del self.jobs[name]
+        finally:                                         # an error in one drawing must not stop the clock
+            self._next(now)
+
+    def _next(self, now):
         if self.jobs:
             spent = int((time.monotonic() - now) * 1000)
             self.root.after(max(15, self.FRAME_MS - spent), self._frame)

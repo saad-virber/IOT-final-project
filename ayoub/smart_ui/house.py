@@ -429,8 +429,9 @@ class HouseView(tk.Canvas):
 
     # ---------------------------------------------------------- people ----
     def follow_people(self, values):
-        """values = scene, before, lasted, age (see people.py)."""
-        self.people.follow(values["scene"], values["before"], float(values["lasted"]), float(values["age"]), time.monotonic())
+        """values = scene, before, lasted, since (see people.py). `since` is the
+        real start: this window may read the message late, the people are not."""
+        self.people.follow(values["scene"], values["before"], float(values["lasted"]), 0.0, values["since"])
         self.clock.play("house", self._animate)
 
     def _light_at(self, x, y):
@@ -481,6 +482,12 @@ class HouseView(tk.Canvas):
 
     def _door(self, dt):
         by_hand = self.people.at_door(time.monotonic())
+        s = self._state("LOCK")
+        if s and "LOCK" in self.plates:                  # locked, but opened from the inside or with a key
+            text, color = summary("LOCK", s)
+            if by_hand and s.get("state") == "LOCKED":
+                text, color = "by hand", T.AMBER
+            self._plate(self.plates["LOCK"], f"LOCK  {text}", color)
         goal = 7 if by_hand or self._state("LOCK").get("state") == "UNLOCKED" else 0
         self.door = approach(self.door, goal, M.BOLT * dt)
         self._swap(self.leaf, f"door_{round(self.door)}")

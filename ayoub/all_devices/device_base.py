@@ -102,7 +102,7 @@ class Connection:
     Puts these items in `inbox` for the main thread:
         ("status", "connected", "127.0.0.1:5000")
         ("status", "disconnected", reason)
-        ("msg", Message)            every line except PING/PONG
+        ("msg", Message, time)      every line except PING/PONG, and when it arrived
     """
 
     def __init__(self, name, inbox, host=None, port=P.TCP_PORT):
@@ -193,7 +193,7 @@ class Connection:
         if msg.kind == "PING":            # answered here, no need for the UI
             self.send(P.build("PONG", 0, "SYS", "PONG"))
         elif msg.kind != "PONG":
-            self.inbox.put(("msg", msg))
+            self.inbox.put(("msg", msg, time.monotonic()))
 
     def _close(self):
         sock, self.sock = self.sock, None
@@ -235,6 +235,7 @@ class DeviceApp:
         self._unshown = []               # log lines not yet in the window
         self._untold = None              # feedback not yet in the window
         self._last_pump = time.time()    # when the Tk loop last ran
+        self._heard = time.monotonic()   # when the message we handle now arrived
         self.people = None               # who is at home (smart_ui/people.py), only for the drawing
 
     # ---------- to override in each device --------------------------------
@@ -339,6 +340,7 @@ class DeviceApp:
                 self._last_sent = None       # resend full state on reconnect
                 self._show_status()
             else:
+                self._heard = item[2]        # the window may be late: keep the real time
                 self._on_message(item[1])
         if time.time() >= self._next_tick:
             self._next_tick += self.TICK
@@ -377,7 +379,7 @@ class DeviceApp:
             from smart_ui.people import People
             self.people = self.people or People(time.monotonic())
             self.people.follow(values["scene"], values["before"], float(values["lasted"]),
-                               float(values["age"]), time.monotonic())
+                               float(values["age"]), self._heard)
         except (ImportError, KeyError, ValueError) as e:
             self.log(f"--- people not shown: {e!r}")
             return

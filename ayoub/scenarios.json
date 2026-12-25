@@ -46,10 +46,10 @@
     "steps": ["TV:OFF", "LIGHT:SET_COLOR:LIVING,COOL", "LIGHT:SET_BRIGHTNESS:LIVING,100", "AC:SET_TEMP:24", "AC:SET_FAN:LOW", "PURIFIER:SET_SPEED:1", "VACUUM:DOCK"]
   },
   "PARTY": {
-    "description": "Red and blue lights, music on TV, AC 20 with the fan high",
+    "description": "Door open for the guests, red and blue lights, music, AC 20",
     "mode": "parallel",
     "on_error": "continue",
-    "steps": ["LIGHT:ON_ALL", "LIGHT:SET_COLOR:LIVING,RED", "LIGHT:SET_COLOR:KITCHEN,BLUE", "TV:SET_CHANNEL:5", "TV:SET_VOLUME:70", "AC:SET_TEMP:20", "AC:SET_FAN:HIGH"]
+    "steps": ["LOCK:UNLOCK", "LIGHT:ON_ALL", "LIGHT:SET_COLOR:LIVING,RED", "LIGHT:SET_COLOR:KITCHEN,BLUE", "TV:SET_CHANNEL:5", "TV:SET_VOLUME:70", "AC:SET_TEMP:20", "AC:SET_FAN:HIGH"]
   },
   "VACATION": {
     "description": "The door MUST lock (required), all off, eco fridge, garden watered",

@@ -112,7 +112,7 @@ class Crowd:
     def __init__(self, canvas, file, folder="ui", scale=None, below=None):
         self.canvas, self.below = canvas, below            # below = item that stays in front of the people
         self.pictures, self.where = _set(os.path.join(I.folder(folder, scale or T.SCALE), file + ".set"))
-        self.items, self.shown = {}, {}
+        self.items, self.shown, self.worn = {}, {}, {}      # worn = the PhotoImage each person has on now
         self.made = {}                                      # (picture, person, light) -> PhotoImage
 
     def _picture(self, file, name, light):
@@ -139,7 +139,8 @@ class Crowd:
                 self.canvas.tag_lower(self.items[name], self.below)
         item = self.items[name]
         if old is None or old[0] != (file, light):
-            self.canvas.itemconfigure(item, image=self._picture(file, name, light), state="normal")
+            self.worn[name] = self._picture(file, name, light)
+            self.canvas.itemconfigure(item, image=self.worn[name], state="normal")
         if old is None or old[1] != place:
             self.canvas.coords(item, *place)
         self.shown[name] = ((file, light), place)

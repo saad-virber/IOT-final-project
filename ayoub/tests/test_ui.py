@@ -11,6 +11,7 @@ import json
 import math
 import os
 import sys
+import time
 import unittest
 import zipfile
 from unittest import mock
@@ -191,6 +192,49 @@ class NoScreenNeeded(unittest.TestCase):
         self.assertEqual(best_ip("172.18.0.1", ["172.18.0.1", "10.118.104.39"]), "10.118.104.39")
         self.assertEqual(best_ip("192.168.1.20", ["10.0.0.5"]), "192.168.1.20")
         self.assertEqual(best_ip("172.20.3.4", ["172.20.3.4"]), "172.20.3.4")   # a real 172 Wi-Fi
+
+    def test_a_late_window_catches_up_with_the_people(self):
+        """The window hangs for 2.5 s while the scene changes: afterwards everybody is where they should be."""
+        from smart_ui.people import NAMES, People
+        module, name = DEVICES["LIGHT"]
+        device = getattr(importlib.import_module(module), name)()
+        device._open_window()
+        self.addCleanup(close, device.root)
+        start = time.monotonic()
+        real = People(start - 40)
+        for age, scene in ((30, "PARTY"), (0, "GOOD_NIGHT")):
+            before, lasted = real.scene, start - age - real.since
+            real.play(scene, start - age)
+            line = P.build("EVT", 0, "SYS", "PEOPLE", f"scene={scene},before={before},lasted={lasted:.1f},age=0.0")
+            device.inbox.put(("msg", P.parse(line), start - age))
+        time.sleep(2.5)                                              # Tk is not running
+        device._pump()
+        device._people_frame(0.05)
+        now = time.monotonic()
+        for person in NAMES:
+            a, b = real.look(person, now), device.people.look(person, now)
+            self.assertLess(math.dist(a[:2], b[:2]), 10, person)     # 10 units = 0.1 s of walking
+        self.assertIn("people", device.win.clock.jobs)
+
+    def test_a_drawing_error_does_not_stop_the_clock(self):
+        import tkinter as tk
+        from smart_ui.animate import Clock
+        root = tk.Tk()
+        self.addCleanup(close, root)
+        root.report_callback_exception = lambda *error: None
+        clock, frames = Clock(root), []
+
+        def job(dt):
+            frames.append(dt)
+            if len(frames) == 1:
+                raise ValueError("a drawing error")
+
+        clock.play("job", job)
+        end = time.monotonic() + 1
+        while len(frames) < 3 and time.monotonic() < end:
+            root.update()
+            time.sleep(0.01)
+        self.assertGreaterEqual(len(frames), 3)
 
     def test_vacuum_moves_the_same_in_both_windows(self):
         """The device window and the central app: other speed of drawing, a

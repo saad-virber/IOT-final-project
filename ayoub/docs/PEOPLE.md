@@ -22,6 +22,10 @@ people in the central app, in the device windows and in the 3D house.
 out (about 12 seconds after a party, never more than 15). So the door locks behind
 them. Without people who leave, nothing waits. A `LOCK` command sent by hand never waits.
 
+PARTY unlocks the door for the guests. When somebody goes out later and the lock is
+already closed again (it locks by itself after 30 seconds), the house shows "LOCK by
+hand": a locked door still opens from the inside, or with the key of the owner.
+
 **In the device windows.** TV: who sits on the sofa. LIGHT: everybody, in the light of their
 room. VACUUM: the living room from above. DOORBELL: who comes and goes. All the others
 write who is in their room.
